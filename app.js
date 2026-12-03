@@ -1,7 +1,15 @@
 "use strict";
 /* HOST: "web" (GitHub Pages / locale) oppure "artifact" (pagina claude.ai: niente microfono né iframe YouTube, progressi sincronizzati online). */
 const HOST = window.SHADOW_HOST || "web";
-const HAS_MIC = HOST!=="artifact" && !!(navigator.mediaDevices && window.MediaRecorder);
+const HAS_MIC = HOST!=="artifact" && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+const PAGES_URL = "https://giovacchinorosati.github.io/inglese-shadowing/";
+/* Perché il voto della voce non c'è, detto chiaramente dove si fa lo shadowing. */
+function micNote(){
+  if(HOST==="artifact") return `<div class="note"><b>Voto della voce non disponibile qui.</b> Dentro claude.ai la pagina non può usare il microfono. Per lo shadowing con il voto apri <a target="_blank" rel="noopener" href="${PAGES_URL}">la versione sul telefono</a> in Safari.</div>`;
+  if(!HAS_MIC) return `<div class="note"><b>Questo browser non dà accesso al microfono.</b> Apri <a target="_blank" rel="noopener" href="${PAGES_URL}">${PAGES_URL.replace("https://","")}</a> direttamente in Safari o Chrome, non dentro un'altra app.</div>`;
+  if(!S.settings.judge) return `<div class="note">Il voto della voce è spento: attivalo in <a href="#" data-act="go" data-to="settings">Impostazioni</a>.</div>`;
+  return `<p class="small muted" style="margin:8px 0 0">La verifica della pronuncia è dentro lo shadowing: ogni giro ha il suo voto. Al primo uso il telefono chiede il permesso del microfono: tocca «Consenti».</p>`;
+}
 const HAS_YT = false; // niente YouTube: pubblicità e minuti non sincronizzabili. Audio originale solo da TED (file ufficiali).
 /* ---------------- Stato e persistenza ---------------- */
 const LS_KEY = "shadowing-en-v1";
@@ -212,12 +220,16 @@ async function playRange(name, st, en, my, base=0){
   if(my!==runId) return 0;
   stopNeural();
   en=Math.min(en, buf.duration);
+  if(c.state!=="running"){ try{ await c.resume(); }catch(e){} }
   return new Promise(res=>{
     const src=c.createBufferSource(); src.buffer=buf; src.connect(c.destination);
     const dur=Math.max(0.05, en-st);
-    src.onended=()=>{ if(curSrc===src){ curSrc=null; curPlay=null; } res(dur*1000); };
+    let done=false; const fin=v=>{ if(done) return; done=true; res(v); };
+    src.onended=()=>{ if(curSrc===src){ curSrc=null; curPlay=null; } fin(dur*1000); };
+    // Su iPhone, quando si apre il microfono, l'audio può essere interrotto e onended non arriva: si va avanti comunque.
+    setTimeout(()=>{ if(!done){ if(curSrc===src){ try{ src.onended=null; src.stop(); }catch(e){} curSrc=null; curPlay=null; } fin(dur*1000); } }, dur*1000+1500);
     curSrc=src; curPlay={ t0:c.currentTime, st:st+base, en:en+base }; lastRef={ buf, st, en }; src.start(0, st, dur);
-    const h=setInterval(()=>{ if(my!==runId){ clearInterval(h); stopNeural(); res(0); } else if(curSrc!==src) clearInterval(h); },50);
+    const h=setInterval(()=>{ if(my!==runId){ clearInterval(h); stopNeural(); fin(0); } else if(curSrc!==src) clearInterval(h); },50);
   });
 }
 async function playNeural(key, rate, my){
@@ -414,6 +426,9 @@ function releaseMic(){ if(micStream){ micStream.getTracks().forEach(t=>t.stop())
 /* Contesto audio dedicato alla misura del microfono. Su iPhone va creato e avviato dentro il tocco
    (altrimenti resta sospeso e misura solo silenzio) e separato da quello che riproduce l'audio. */
 let capCtx=null, zeroRuns=0;
+const DIAG={ last:null };
+function diagText(){ const d=DIAG.last; if(!d) return "nessuna ripetizione ancora misurata";
+  return `audio ${d.ctx} ${d.rate} Hz · microfono ${d.track}${d.muted?" (muto)":""} · livello ${d.max??"?"} (${d.src||"?"}) · parole ${d.sr?(d.words?"sì":"no"+(d.srErr?" – "+d.srErr:"")):"spente"}${DIAG.decodeErr?" · decodifica: "+DIAG.decodeErr:""}`; }
 function captureCtx(fresh){
   const C=window.AudioContext||window.webkitAudioContext; if(!C) return null;
   if(fresh && capCtx){ try{ capCtx.close(); }catch(e){} capCtx=null; }
@@ -427,6 +442,11 @@ async function startCapture(){
   const srcN=c.createMediaStreamSource(stream), an=c.createAnalyser(); an.fftSize=1024; srcN.connect(an);
   const buf=new Float32Array(an.fftSize), env=[];
   const h=setInterval(()=>{ an.getFloatTimeDomainData(buf); let s2=0; for(const v of buf) s2+=v*v; const rms=Math.sqrt(s2/buf.length); env.push(rms); setLevel(rms*3); },40);
+  // Registrazione in memoria durante la ripetizione: serve solo a misurare l'energia se il misuratore live resta muto (iPhone). Non viene salvata.
+  let mr=null, chunks=[];
+  try{ if(window.MediaRecorder){ const type=["audio/mp4","audio/webm;codecs=opus","audio/webm"].find(t=>MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
+    mr=type?new MediaRecorder(stream,{ mimeType:type }):new MediaRecorder(stream); mr.ondataavailable=e=>{ if(e.data && e.data.size) chunks.push(e.data); }; mr.start(); } }catch(e){ mr=null; }
+  DIAG.last={ ctx:c.state, rate:c.sampleRate, track:(stream.getAudioTracks()[0]||{}).readyState, muted:(stream.getAudioTracks()[0]||{}).muted, sr:!!(SR&&!srBroken), rec:!!mr };
   let words=null, r=null, srErr=null;
   if(SR && !srBroken){
     try{ r=new SR(); r.lang="en-US"; r.continuous=true; r.interimResults=false; r.maxAlternatives=3;
@@ -438,11 +458,18 @@ async function startCapture(){
     clearInterval(h); setLevel(0); try{ srcN.disconnect(); }catch(e){}
     if(r){ try{ r.stop(); }catch(e){} await sleep(900); }
     const said = words ? words.map(alts=>alts[0]).join(" ") : null;
-    const mx = env.length ? Math.max(...env) : 0;
+    let mx = env.length ? Math.max(...env) : 0, src="live";
+    if(mr){ try{ await new Promise(ok=>{ mr.onstop=ok; mr.stop(); setTimeout(ok,1500); }); }catch(e){} }
+    if(mx<0.0005 && chunks.length){
+      try{ const ab=await new Blob(chunks,{ type:chunks[0].type }).arrayBuffer(); const b=await audioCtx().decodeAudioData(ab);
+        const d=b.getChannelData(0), step=Math.round(b.sampleRate*0.04); env.length=0;
+        for(let i=0;i+step<=d.length;i+=step){ let s2=0; for(let j=i;j<i+step;j++) s2+=d[j]*d[j]; env.push(Math.sqrt(s2/step)); }
+        mx=env.length?Math.max(...env):0; src="registrazione"; }catch(e){ DIAG.decodeErr=String(e&&e.name||e); } }
+    Object.assign(DIAG.last, { max:+mx.toFixed(4), src, words:!!words, srErr, trackEnd:(stream.getAudioTracks()[0]||{}).readyState });
     // Misuratore muto (contesto sospeso o microfono preso dal riconoscimento vocale): al giro dopo si ricrea il contesto
     // e, se succede di nuovo con il riconoscimento attivo e senza parole, lo si spegne per lasciare il microfono al misuratore.
-    if(mx===0){ zeroRuns++; captureCtx(true); if(zeroRuns>=2 && r && !words) srBroken=true; } else zeroRuns=0;
-    return { env, said, alts: words, dead: mx===0, srErr };
+    if(mx<0.0005){ zeroRuns++; captureCtx(true); if(zeroRuns>=2 && r && !words) srBroken=true; } else zeroRuns=0;
+    return { env, said, alts: words, dead: mx<0.0005, srErr };
   } };
 }
 function showVoteNote(t){ const box=$("#votes"); if(box) box.insertAdjacentHTML("beforeend", `<div class="vote small muted">${esc(t)}</div>`); }
@@ -453,7 +480,8 @@ async function micTest(){
   const cap=await startCapture(); if(!cap){ out.innerHTML=`<b>Microfono non disponibile.</b> ${esc(micErrorText||"")}`; return; }
   await sleep(4000); const res=await cap.stop(); releaseMic();
   const mx=res.env.length?Math.max(...res.env):0;
-  out.innerHTML=`<p style="margin:.3em 0">Livello massimo: <b>${(mx*1000).toFixed(0)}</b> ${mx===0?"— il misuratore non riceve audio (riprova: la seconda prova ricrea il collegamento).":mx<0.004?"— molto basso: parla più vicino al telefono.":"— ok."}</p>
+  const mx2=(DIAG.last&&DIAG.last.max)||mx;
+  out.innerHTML=`<p class="small muted" style="margin:.3em 0">Dettagli tecnici: ${esc(diagText())}</p><p style="margin:.3em 0">Livello massimo: <b>${(mx2*1000).toFixed(0)}</b> ${mx===0?"— il misuratore non riceve audio (riprova: la seconda prova ricrea il collegamento).":mx<0.004?"— molto basso: parla più vicino al telefono.":"— ok."}</p>
     <p style="margin:.3em 0">Riconoscimento parole: ${res.said?`“${esc(res.said)}”`:SR?(srBroken?"spento su questo telefono (toglieva il microfono al misuratore): il voto userà solo il ritmo.":`nessuna parola${res.srErr?` (${esc(res.srErr)})`:""}.`):"non disponibile in questo browser: il voto userà solo il ritmo."}</p>`;
 }
 function refEnvelope(ref){
@@ -522,7 +550,7 @@ function voiceTips(v){
 }
 function showVote(it, rep, v, tag){
   const box=$("#votes"); if(!box) return;
-  if(v.silent){ box.insertAdjacentHTML("beforeend", `<div class="vote small muted">Giro ${rep}: ${v.dead?"il microfono non ha dato segnale (problema tecnico, non tuo): riprovo al giro successivo. Se si ripete, usa «Prova il microfono» in Impostazioni.":"non ti ho sentito. Parla più forte o più vicino al telefono, subito dopo il bip."}</div>`); return; }
+  if(v.silent){ box.insertAdjacentHTML("beforeend", `<div class="vote small muted">Giro ${rep}: ${v.dead?`<span class="small">[${esc(diagText())}]</span> `:""}${v.dead?"il microfono non ha dato segnale (problema tecnico, non tuo): riprovo al giro successivo. Se si ripete, usa «Prova il microfono» in Impostazioni.":"non ti ho sentito. Parla più forte o più vicino al telefono, subito dopo il bip."}</div>`); return; }
   const cls=v.vote>=80?"ok":v.vote>=60?"mid":"low";
   const ok=new Set(v.okIdx||[]);
   const colored = v.wl ? `<p class="words vw">${v.wl.map((w,i)=>`<span class="${ok.has(i)?"ok":"miss"}">${esc(w)}</span>`).join(" ")}</p>` : "";
@@ -1219,7 +1247,7 @@ function controls(){
     <button data-act="blind">👁 Testo</button>
     <button data-act="ita">🇮🇹 Traduzione</button>
   </div>
-  ${HAS_MIC?`<p class="small muted" style="margin:8px 0 0">La verifica della pronuncia è dentro lo shadowing: ogni giro ha il suo voto.</p>`:""}
+  ${micNote()}
   <div class="row" style="margin-top:8px"><button data-act="dict">✍ Dettato</button></div>
   <div id="dict-box" hidden>
     <label for="dict-in">Scrivi quello che senti (numeri in cifre; puoi riascoltare quante volte vuoi)</label>
