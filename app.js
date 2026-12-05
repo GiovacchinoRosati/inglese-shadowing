@@ -716,7 +716,7 @@ function coachSummary(){
     units:a.units, topMissed:a.topMissed,
     tedProgress:UNITS.filter(u=>u.full).map(u=>({ id:u.id, blocks:u.full.length, done:progOf(u).b, lastDay:progOf(u).day })),
     full:Object.entries(S.full).map(([uid,f])=>{ const u=UNITS[unitIdx(uid)], r=Object.entries(f).filter(([k,x])=>!k.startsWith("peek") && x && x.r!=null).map(([,x])=>x); return { id:uid, title:u?u.title:uid, wpm:u&&u.src?u.src.wpm||null:null, blocks:u&&u.full?u.full.length:1, rated:r.length, avg: r.length? +(r.reduce((s,x)=>s+x.r,0)/r.length).toFixed(2) : null, peeked:r.filter(x=>x.peek).length,
-      pieces:Object.entries(f).filter(([k,x])=>!k.startsWith("peek") && x).map(([k,x])=>({ k:+k, r0:x.r0??null, r:x.r??null, q0:x.q0??null, q1:x.q1??null, nq:u?quizOf(u,+k).length:0, gram:x.gram??null, gramWrong:x.gramWrong||null, cloze:x.cloze??null })) }; }), hard:a.hardIds.slice(0,40).map(id=>({ id, en:SENT[id].en, dict:S.dict[id]?S.dict[id].score:null, comp:S.comp[id]??null, lapses:S.cards[id]?S.cards[id].lapses||0:0, missed:S.dict[id]?S.dict[id].missed:[] })) };
+      pieces:Object.entries(f).filter(([k,x])=>!k.startsWith("peek") && k!=="rev" && x).map(([k,x])=>({ k:+k, r0:x.r0??null, r:x.r??null, q0:x.q0??null, q1:x.q1??null, nq:u?quizOf(u,+k).length:0, gram:x.gram??null, gramWrong:x.gramWrong||null, cloze:x.cloze??null })) }; }), hard:a.hardIds.slice(0,40).map(id=>({ id, en:SENT[id].en, dict:S.dict[id]?S.dict[id].score:null, comp:S.comp[id]??null, lapses:S.cards[id]?S.cards[id].lapses||0:0, missed:S.dict[id]?S.dict[id].missed:[] })) };
 }
 function vStats(){
   const a=aggregates(), auth=a.units.filter(u=>u.track!=="grammar"), gram=a.units.filter(u=>u.track==="grammar" && u.lapses>0).sort((x,y)=>y.lapses-x.lapses);
@@ -728,7 +728,8 @@ function vStats(){
     :`<div class="tag">Livello di ascolto stimato</div><p style="margin:.3em 0">Servono ancora ${5-lv.n} frasi ascoltate dei talk TED per una prima stima.</p><p class="small muted" style="margin:0">Non devi fare nulla di speciale: l'app registra da sola quante volte ascolti prima di guardare il testo.</p>`}
     ${Object.keys(lv.grammar).length?`<p class="small" style="margin:.6em 0 0">Grammatica ripassata, frasi solide: ${["B1","B2","C1"].filter(l=>lv.grammar[l]).map(l=>`${l} ${lv.grammar[l].ok}/${lv.grammar[l].n}`).join(" · ")}</p>`:""}</div>
   <p class="muted small">Calcolate da dettati, autovalutazioni e ripassi. Il giro giornaliero le legge per scegliere il talk successivo e le frasi di rinforzo.</p>
-  <div class="row"><button class="pri" data-act="drill" ${a.hardIds.length?"":"disabled"}>Allenamento mirato (${Math.min(a.hardIds.length,10)} frasi)</button></div>
+  <div class="row"><button class="pri" data-act="drill" ${a.hardIds.length?"":"disabled"}>Allenamento mirato (${Math.min(a.hardIds.length,10)} frasi)</button><button data-act="copysum">📋 Copia riepilogo per Claude</button></div>
+  <textarea id="sumbox" class="small" rows="8" hidden readonly style="width:100%"></textarea>
   ${(()=>{ const vv=Object.entries(S.voice||{}).filter(([id])=>SENT[id]); if(!vv.length) return HAS_MIC?`<h2>La tua voce</h2><p class="muted">Ancora nessun voto: fai uno shadowing e ripeti ad alta voce nelle pause.</p>`:""; const avg=k=>{ const a=vv.map(([,x])=>x[k]).filter(x=>x!=null); return a.length?Math.round(a.reduce((p,q)=>p+q,0)/a.length):null; };
     const weak=vv.sort((a,b)=>a[1].best-b[1].best).slice(0,5);
     const impr=vv.filter(([,x])=>x.first!=null && x.n>=2).map(([id,x])=>[id,x.best-x.first]).sort((a,b)=>b[1]-a[1]).slice(0,3);
@@ -763,12 +764,81 @@ function render(){
 }
 
 /* ---------------- Viste ---------------- */
+/* ----- Coach locale: consiglio del giorno calcolato sul telefono, senza sincronizzazione ----- */
+const LAB=["poco","metà","quasi tutto"];
+const curTed = () => UNITS.find(u=>u.full && unitUnlocked(unitIdx(u.id)) && !unitDone(u)) || UNITS.filter(u=>u.full).slice(-1)[0];
+const shortName = u => u.title.split(" · ")[0];
+/* Ultimo pezzo chiuso andato male e non ancora ripassato (né saltato): va consolidato prima del nuovo. */
+function weakPiece(u){
+  if(!u || !u.full) return null;
+  const p=progOf(u); if(!p.b) return null;
+  const k=Math.min(p.b,u.full.length)-1, f=(S.full[u.id]||{})[k]||{}, nq=quizOf(u,k).length, why=[];
+  if(f.q1!=null && nq && f.q1/nq<0.6) why.push(`domande dopo il riascolto ${f.q1} su ${nq}`);
+  if(f.r===0) why.push("al riascolto hai capito poco");
+  if(f.cloze!=null && f.cloze<50) why.push(`parole riconosciute ${f.cloze}%`);
+  if(!why.length) return null;
+  if(((S.full[u.id]||{}).rev||{})[k]) return null;
+  return { u, k, why };
+}
+function topGramWrong(){
+  const c={}; for(const f of Object.values(S.full||{})) for(const [k,x] of Object.entries(f||{})){ if(k==="rev"||k.startsWith("peek")||!x||!x.gramWrong) continue; for(const [n,v] of Object.entries(x.gramWrong)) c[n]=(c[n]||0)+v; }
+  return Object.entries(c).sort((a,b)=>b[1]-a[1]);
+}
+function coachLocal(){
+  const u=curTed(); if(!u) return null;
+  const w=weakPiece(u);
+  if(w) return { weak:w, focus:`Il pezzo ${w.k+1} di ${shortName(u)} è da consolidare (${w.why.join(", ")}). Prima del pezzo nuovo rifai lo shadowing delle sue frasi e riascoltalo dall'inizio.` };
+  const p=progOf(u), k=p.b-1, f=k>=0?((S.full[u.id]||{})[k]||{}):{}, nq=k>=0?quizOf(u,k).length:0;
+  const vt=voiceTrend(), vd=vt.days.slice(-1)[0], gw=topGramWrong(), miss=Object.entries(S.miss||{}).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]);
+  let focus;
+  if(p.b===0 && !Object.keys(S.full[u.id]||{}).length) focus=`Si parte da ${shortName(u)} (${u.src.wpm} parole/min): primo ascolto del pezzo 1 e 5 domande, poi gli altri passi in «Oggi».`;
+  else if(k>=0) focus=`Ultimo pezzo chiuso: ${k+1} di ${u.full.length}${f.q1!=null?` · domande ${f.q0!=null?f.q0+"→":""}${f.q1}/${nq}`:""}${f.r!=null?` · capito ${f.r0!=null?LAB[f.r0]+"→":""}${LAB[f.r]}`:""}${vd?` · voce ${vd.avg}${vt.delta!=null?` (${vt.delta>=0?"+":""}${vt.delta} rispetto ai primi giorni)`:""}`:""}. Oggi il pezzo ${Math.min(p.b+1,u.full.length)}.`;
+  else focus=`Continua ${shortName(u)}: completa i 5 passi del pezzo aperto.`;
+  let tip;
+  if(gw.length && gw[0][1]>=2) tip=`La struttura che sbagli di più è «${gw[0][0]}» (${gw[0][1]} errori): nella grammatica del pezzo apri «Perché questa struttura» quando la incontri.`;
+  else if(miss.length>=2) tip=`Parole che perdi più spesso: ${miss.join(", ")}. Quando le senti nello shadowing, ripeti la frase in versione lenta 🐢.`;
+  else if(vd && vd.rhythm!=null && vd.rhythm<55) tip=`Il ritmo della voce è sotto 55: segui i suggerimenti sotto ogni voto e lega le parole come l'oratore.`;
+  else if(vd && vd.avg<65) tip=`Voto medio della voce ${vd.avg}: rifai lo shadowing delle 3 frasi con il voto più basso (in «Difficoltà»).`;
+  else tip=`Nel riascolto dall'inizio non aprire la trascrizione: è il segnale più affidabile di comprensione.`;
+  return { focus, tip, u };
+}
+function coachCard(){
+  const c=coachLocal(); if(!c) return "";
+  if(c.weak){ const {u,k}=c.weak;
+    return `<div class="card daily"><div class="tag">Il tuo consiglio di oggi · dai tuoi risultati</div><p style="margin:.3em 0">${esc(c.focus)}</p>
+      <div class="row"><button class="pri" data-act="coachrev" data-u="${u.id}" data-k="${k}">🔁 Ripassa il pezzo ${k+1}</button><a class="btn" href="#" data-act="go" data-to="cum/${u.id}@${k}">🎧 Riascolta</a><button class="mini" data-act="coachskip" data-u="${u.id}" data-k="${k}">Salta il ripasso</button></div></div>`; }
+  return `<div class="card daily"><div class="tag">Il tuo consiglio di oggi · dai tuoi risultati</div><p style="margin:.3em 0">${esc(c.focus)}</p><p class="small muted" style="margin:0">${esc(c.tip)}</p></div>`;
+}
+/* Riepilogo testuale da incollare nella chat con Claude: solo numeri dello studio, nessun dato personale. */
+function summaryText(){
+  const L=[], lv=levelEstimate(), a=aggregates();
+  L.push(`Riepilogo shadowing ${dayKey()}${window.APP_VERSION?` (app ${window.APP_VERSION})`:""}`);
+  L.push(`Serie: ${streak()} giorni · frasi acquisite: ${Object.keys(S.cards).filter(id=>SENT[id]).length} · ripassi in scadenza: ${dueIds().length}`);
+  L.push(`Ascolto stimato: ${lv.ready?`${lv.band} (${lv.score}%${lv.wpm?`, ${lv.wpm} parole/min`:""})`:"non ancora"}`);
+  for(const u of UNITS.filter(u=>u.full)){ const p=progOf(u), f=S.full[u.id]||{}; if(!p.b && !Object.keys(f).length) continue;
+    L.push(`${shortName(u)} (${u.src.wpm} p/min): pezzi ${Math.min(p.b,u.full.length)}/${u.full.length}`);
+    u.full.forEach((_,k)=>{ const x=f[k]; if(!x) return; const nq=quizOf(u,k).length, gw=x.gramWrong?Object.entries(x.gramWrong).map(([n,c])=>`${n}×${c}`).join(", "):"";
+      L.push(`  P${k+1}: capito ${x.r0!=null?LAB[x.r0]:"–"}→${x.r!=null?LAB[x.r]:"–"} · domande ${x.q0??"–"}→${x.q1??"–"}/${nq} · grammatica ${x.gram??"–"}%${gw?` (errori: ${gw})`:""} · parole ${x.cloze??"–"}%`); }); }
+  const vt=voiceTrend().days.slice(-7);
+  if(vt.length) L.push(`Voce: ${vt.map(d=>`${d.day.slice(8)}/${d.day.slice(5,7)} ${d.avg}${d.rhythm!=null?` r${d.rhythm}`:""}${d.words!=null?` p${d.words}`:""} (${d.n})`).join(" · ")}`);
+  if(a.topMissed.length) L.push(`Parole perse: ${a.topMissed.slice(0,12).map(([w,n])=>`${w}×${n}`).join(", ")}`);
+  const dd=Object.values(S.dict||{}); if(dd.length) L.push(`Dettati: ${dd.length}, media ${Math.round(dd.reduce((s,x)=>s+x.score,0)/dd.length)}%`);
+  if(DIAG.last) L.push(`Microfono: ${diagText()}`);
+  return L.join("\n");
+}
+async function copySummary(){
+  const t=summaryText(), box=$("#sumbox");
+  try{ await navigator.clipboard.writeText(t); toast("Riepilogo copiato: incollalo nella chat con Claude."); }
+  catch(e){ if(box){ box.hidden=false; box.value=t; box.focus(); box.select(); } toast("Seleziona il testo e copialo."); }
+  if(box && box.hidden){ box.value=t; }
+}
 function vHome(){
   const total=Object.keys(SENT).length, learned=Object.keys(S.cards).filter(id=>SENT[id]).length, due=dueIds().length, nu=nextUnit(), nd=nextUnit("ted");
   const lv=["TED","B1","B2","C1"].map(l=>{ const us=UNITS.filter(u=>u.level===l), t=us.reduce((a,u)=>a+u.s.length,0), d=us.reduce((a,u)=>a+unitLearned(u),0);
     return `<div class="stat"><span class="lvl ${l}">${l==="TECH"?"Voci tech":l==="TED"?"TED":l}</span> <span class="small muted">${d}/${t} frasi</span><div class="bar" style="margin-top:8px"><i style="width:${t?d/t*100:0}%"></i></div></div>`; }).join("");
   $("#app").innerHTML=`
   <h1>Oggi</h1>
+  ${coachCard()}
   ${typeof DAILY!=="undefined" && DAILY.focus?`<div class="card daily"><div class="tag">Programma del ${esc(new Date(DAILY.date).toLocaleDateString("it-IT"))}</div><p style="margin:.3em 0">${esc(DAILY.focus)}</p>${DAILY.tip?`<p class="small muted" style="margin:0">${esc(DAILY.tip)}</p>`:""}</div>`:""}
   <div class="grid">
     <div class="stat"><span class="muted small">Ripassi in scadenza</span><b>${due}</b></div>
@@ -890,6 +960,7 @@ function vTedUnit(u){
   if(st.done) today=`<div class="card daily"><b>Discorso completato.</b> <p class="small muted" style="margin:.3em 0 .6em">Riascoltalo intero ogni tanto: è il miglior test di comprensione.</p><a class="btn pri" href="#" data-act="go" data-to="cum/${u.id}@${st.N-1}">🎧 Ascolta tutto il discorso</a></div>`;
   else if(st.waiting) today=`<div class="card daily"><b>Oggi hai completato il pezzo ${st.p.b}.</b> Il pezzo ${st.p.b+1} si apre domani.
       <div class="row" style="margin-top:8px"><a class="btn" href="#" data-act="go" data-to="cum/${u.id}@${st.p.b-1}">🎧 Riascolta dall'inizio</a><button class="mini" data-act="tedforce" data-u="${u.id}">Vai avanti oggi</button></div></div>`;
+  else if(weakPiece(u)) today=coachCard();
   else { const f=(S.full[u.id]||{})[k]||{}, s1=f.r0!=null, sg=f.gram!=null, s3=f.cloze!=null, next = !s1?1 : !studied?2 : !sg?3 : !s3?4 : 5;
     const step=(n,done,html)=>`<li class="${done?"stepdone":n===next?"stepnow":""}">${done?"✓ ":""}${html}</li>`;
     today=`<div class="card daily"><div class="tag">Oggi</div><b>Pezzo ${k+1} di ${st.N}</b> <span class="small muted">(${clock(u.full[k][2])}–${clock(u.full[k][3])}, ${Math.round((u.full[k][3]-u.full[k][2])/60*10)/10} min)</span>
@@ -1566,6 +1637,9 @@ const ACTS={
   fplay:async b=>{ const u=UNITS[unitIdx(b.dataset.u)], k=+b.dataset.k, a=u.full[k][0], z=u.full[k+1]?u.full[k+1][0]:a+90; stopAll(); const my=runId; setPhase("Ascolto del blocco…"); await playSegment({ videoId:u.src.yt, start:a, end:z }, 1, my); if(my===runId) setPhase(""); },
   tr:b=>{ const all=document.querySelectorAll(".tr"); const show=[...all].some(x=>x.hidden); all.forEach(x=>x.hidden=!show); b.textContent=show?"🇮🇹 Nascondi traduzioni":"🇮🇹 Mostra traduzioni"; },
   relisten:()=>go("relisten"),
+  copysum:()=>copySummary(),
+  coachrev:b=>{ const u=UNITS[unitIdx(b.dataset.u)], f=fullOf(u.id); (f.rev||(f.rev={}))[b.dataset.k]=dayKey(); save(); go(`learn/${u.id}@${b.dataset.k}`); },
+  coachskip:b=>{ const u=UNITS[unitIdx(b.dataset.u)], f=fullOf(u.id); (f.rev||(f.rev={}))[b.dataset.k]="skip"; save(); render(); },
   drill:()=>{ const ids=aggregates().hardIds.slice(0,10); if(!ids.length) return; NAV={ v:"learn", arg:null }; L={ ids, idx:0, back:"stats", drill:true }; render(); }
 };
 document.addEventListener("click", e=>{ const b=e.target.closest("[data-act]"); if(!b||b.disabled) return; const f=ACTS[b.dataset.act]; if(f){ e.preventDefault(); f(b); } });
