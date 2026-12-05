@@ -1449,6 +1449,11 @@ function vSettings(){
   ${HOST!=="artifact"?`<div class="card">
     <h3 style="margin-top:0">Sincronizzazione con GitHub</h3>
     <p class="small muted">Salva i progressi nel tuo repository privato, così il programma giornaliero li legge e si adatta a te. Il token resta solo su questo telefono.</p>
+    ${ghToken()?"":`<ol class="steps small">
+      <li><a target="_blank" rel="noopener" href="https://github.com/new?name=inglese-dati&visibility=private&description=Progressi%20app%20shadowing">Crea il repository «inglese-dati»</a>: controlla che sia <b>Private</b> e tocca <b>Create repository</b>.</li>
+      <li><a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=shadowing&description=App%20shadowing&expires_in=365">Crea il token</a>: in <b>Repository access</b> scegli <b>Only select repositories</b> → inglese-dati; in <b>Permissions</b> → <b>Contents</b>: <b>Read and write</b>; poi <b>Generate token</b> e copialo.</li>
+      <li>Torna qui, incolla il token qui sotto e tocca <b>Collega</b>.</li>
+    </ol>`}
     <label for="s-ghrepo">Repository privato dei dati (utente/nome)</label><input type="text" id="s-ghrepo" value="${esc(ghRepo()||"GiovacchinoRosati/inglese-dati")}" autocapitalize="off" autocomplete="off" spellcheck="false">
     <label for="s-ghtoken">Token GitHub (fine-grained, solo quel repository, Contents: Read and write)</label><input type="password" id="s-ghtoken" placeholder="${ghToken()?"•••••••• salvato":"github_pat_…"}" autocomplete="off">
     <div class="row" style="margin-top:10px"><button class="pri" data-act="ghsave">Collega</button>${ghToken()?`<button data-act="ghoff">Scollega</button>`:""}<span class="small muted">${esc(SYNC.status)}</span></div>
