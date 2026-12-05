@@ -78,13 +78,31 @@ function pushRemote(){
 }
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden" && SYNC.gh && SYNC.timer){ clearTimeout(SYNC.timer); SYNC.timer=null; ghWrite().catch(()=>{}); } });
 function adopt(r){ S={ ...clone(DEFAULTS), ...r, settings:{ ...DEFAULTS.settings, ...(r.settings||{}) } }; try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
+/* Unione di due stati (telefono e copia remota): nessun progresso si perde quando si collega un secondo dispositivo. */
+function mergeState(a,b){
+  a=a||{}; b=b||{}; const o={ ...clone(DEFAULTS), ...a, settings:{ ...DEFAULTS.settings, ...(a.settings||{}) } };
+  const maxMap=(x,y)=>{ const r={...(x||{})}; for(const [k,v] of Object.entries(y||{})) r[k]=Math.max(r[k]||0, v||0); return r; };
+  const newer=(x,y,f)=>{ const r={...(x||{})}; for(const [k,v] of Object.entries(y||{})){ if(!(k in r) || (f(v)>f(r[k]))) r[k]=v; } return r; };
+  o.days=maxMap(a.days,b.days); o.miss=maxMap(a.miss,b.miss);
+  o.cards=newer(a.cards,b.cards,c=>(c&&(c.last||c.learned))||0);
+  o.dict=newer(a.dict,b.dict,d=>(d&&d.n)||0); o.voice=newer(a.voice,b.voice,v=>(v&&v.n)||0);
+  o.comp={...(b.comp||{}),...(a.comp||{})};
+  o.ev=newer(a.ev,b.ev,e=>Object.values(e||{}).reduce((s,x)=>s+(typeof x==="number"?x:0),0));
+  o.vhist=newer(a.vhist,b.vhist,h=>(h&&h.n)||0);
+  o.prog=newer(a.prog,b.prog,p=>(p&&p.b)||0);
+  o.full={}; for(const uid of new Set([...Object.keys(a.full||{}),...Object.keys(b.full||{})])){ const fa=(a.full||{})[uid]||{}, fb=(b.full||{})[uid]||{};
+    o.full[uid]=newer(fa,fb,x=>x&&typeof x==="object"?Object.keys(x).length:(x?1:0)); }
+  o.yt=(a.yt&&a.yt.length?a.yt:b.yt)||[];
+  o.updated=Math.max(a.updated||0,b.updated||0);
+  return o;
+}
 async function initSync(){
   if(HOST!=="artifact"){
     if(!ghToken() || !ghRepo()){ syncLabel("Solo su questo dispositivo"); return; }
     syncLabel("Connessione…");
     try{
       const d=await ghRead(); SYNC.gh=true;
-      if(d && (d.updated||0)>(S.updated||0)){ adopt(d.state); syncLabel("Sincronizzato"); if(!inSession()) render(); return; }
+      if(d && d.state){ adopt(mergeState(S, d.state)); if(!inSession()) render(); pushRemote(); syncLabel("Sincronizzato"); return; }
       if(S.updated) pushRemote(); else syncLabel("Sincronizzato");
     }catch(e){ SYNC.gh=false; syncLabel("GitHub non raggiungibile: controlla il token"); }
     return;
