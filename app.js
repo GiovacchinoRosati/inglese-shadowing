@@ -206,7 +206,7 @@ function speak(text, rate, us){
 
 /* ---------------- Audio: voce neurale pre-generata (Kokoro af_heart, file per unità) ---------------- */
 const HAS_NEURAL = typeof AUDIO!=="undefined";
-let neuralBroken=false, actx=null, curSrc=null;
+let neuralBroken=false, neuralFails=0, actx=null, curSrc=null;
 const bufs={};
 /* Web Audio: il file dell'unità viene decodificato per intero e la frase è tagliata al campione esatto
    (il seek sugli MP3 dei browser mobili è impreciso di qualche centinaio di millisecondi). */
@@ -222,10 +222,26 @@ async function keepAwake(on){
     if(!on && wakeLock){ await wakeLock.release(); wakeLock=null; }
   }catch(e){ wakeLock=null; }
 }
-function audioCtx(){ if(!actx){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return null; actx=new C(); } if(actx.state==="suspended") actx.resume().catch(()=>{}); return actx; }
+/* Ogni attesa sull'audio ha un limite: su iPhone una promessa può non risolversi mai (audio interrotto), e l'app restava ferma. */
+const withTimeout=(p,ms,fb)=>Promise.race([p, new Promise(r=>setTimeout(()=>r(fb),ms))]);
+function audioCtx(fresh){
+  const C=window.AudioContext||window.webkitAudioContext; if(!C) return null;
+  if(actx && (fresh || actx.state==="closed")){ try{ actx.close(); }catch(e){} actx=null; }
+  if(!actx) actx=new C();
+  if(actx.state!=="running") actx.resume().catch(()=>{});
+  return actx;
+}
+/* Contesto pronto a suonare: se dopo 1,5 s non riparte (es. "interrupted" dopo il microfono o una notifica) se ne crea uno nuovo. */
+async function readyCtx(){
+  let c=audioCtx(); if(!c) return null;
+  if(c.state!=="running"){ await withTimeout(c.resume().catch(()=>{}), 1500); }
+  if(c.state!=="running"){ c=audioCtx(true); await withTimeout(c.resume().catch(()=>{}), 1500); }
+  return c;
+}
 function getBuf(name){
   if(!bufs[name]) bufs[name]=fetch("audio/"+name+".mp3").then(r=>{ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-    .then(b=>new Promise((res,rej)=>audioCtx().decodeAudioData(b,res,rej)));
+    .then(b=>withTimeout(new Promise((res,rej)=>audioCtx().decodeAudioData(b,res,rej)), 20000, null))
+    .then(x=>{ if(!x) throw new Error("decode timeout"); return x; });
   bufs[name].catch(()=>{ delete bufs[name]; });
   return bufs[name];
 }
@@ -233,12 +249,11 @@ function prefetch(it){ if(!it || !audioCtx()) return; if(hasOrig(it)) prefetchOr
 function stopNeural(){ if(curSrc){ try{ curSrc.onended=null; curSrc.stop(); }catch(e){} curSrc=null; } curPlay=null; }
 let curPlay=null, lastRef=null; // { t0 (tempo del contesto audio all'avvio), st, en } per mostrare l'avanzamento
 async function playRange(name, st, en, my, base=0){
-  const c=audioCtx(); if(!c) return -1;
-  let buf; try{ buf=await getBuf(name); }catch(x){ return -1; }
+  let buf; try{ buf=await withTimeout(getBuf(name), 25000, null); }catch(x){ buf=null; } if(!buf) return -1;
+  const c=await readyCtx(); if(!c) return -1;
   if(my!==runId) return 0;
   stopNeural();
   en=Math.min(en, buf.duration);
-  if(c.state!=="running"){ try{ await c.resume(); }catch(e){} }
   return new Promise(res=>{
     const src=c.createBufferSource(); src.buffer=buf; src.connect(c.destination);
     const dur=Math.max(0.05, en-st);
@@ -254,7 +269,7 @@ async function playNeural(key, rate, my){
   const e=AUDIO[key];
   const slow = rate<0.85 && e.length>=5;
   const d=await playRange(e[0]+(slow?"-slow":""), slow?e[3]:e[1], slow?e[4]:e[2], my);
-  if(d<0) neuralBroken=true;
+  if(d<0){ if(++neuralFails>=3) neuralBroken=true; } else neuralFails=0;
   return d;
 }
 /* Audio originale dei talk TED (licenza CC BY-NC-ND), in un file per pezzo: su iPhone decodificare il talk
@@ -373,9 +388,9 @@ async function oneRound(it, my, rate, label, mode){
          else { if(e.dataset.full){ e.innerHTML=e.dataset.full; delete e.dataset.full; } e.classList.remove("kw"); setBlind(mode==="blind"); } }
   setPhase(label); setTurn("listen","ASCOLTA — non parlare");
   lastRef=null;
-  const d = await play(it, rate, my);
+  let d = await play(it, rate, my);
   if(my!==runId) return { stop:true };
-  if(d<0) return { stop:true };
+  if(d<0){ toast("Audio non partito: riprovo con la voce di sistema."); d = await speak(it.en, rate, true); if(my!==runId) return { stop:true }; }
   const gap = Math.round(Math.max(d,1200)*S.settings.gap)+400;
   const ref=lastRef, refDur=d/1000;
   beep(); await sleep(180);
@@ -385,7 +400,9 @@ async function oneRound(it, my, rate, label, mode){
   await sleep(gap);
   setTurn("idle", cap ? "Stop — sto valutando…" : "Stop");
   if(!cap) return {};
-  const res=await cap.stop(); if(my!==runId) return { stop:true };
+  const res=await withTimeout(cap.stop(), 6000, { env:[], said:null, alts:null, dead:true, srErr:"timeout" });
+  if(MIC_PAUSE) pauseMic();
+  if(my!==runId) return { stop:true };
   return { v: scoreVoice(it, res, ref, refDur) };
 }
 async function shadowLoop(it){
@@ -418,7 +435,7 @@ async function shadowLoop(it){
    - parole: riconoscimento vocale del browser confrontato con il testo originale;
    - ritmo: inviluppo dell'energia della tua voce (pause, accenti, durata) confrontato con quello
      dell'audio appena ascoltato (voce originale TED o voce neurale) con allineamento DTW. */
-let micStream=null, srBroken=false;
+let micStream=null, srBroken=false, micEverOk=false;
 const judgeOn = () => HAS_MIC && S.settings.judge;
 let micP=null;
 let micErrorText="";
@@ -440,6 +457,10 @@ function mic(){
   }
   return micP;
 }
+/* Su iPhone, con il microfono aperto, l'audio dell'app viene abbassato molto («perde la voce»).
+   Tra una ripetizione e l'altra il microfono si chiude e si riapre al giro dopo (il permesso resta). */
+let MIC_PAUSE=true;
+function pauseMic(){ if(micStream){ micStream.getTracks().forEach(t=>t.stop()); micStream=null; } audioSession("playback"); micBadge(); }
 function releaseMic(){ if(micStream){ micStream.getTracks().forEach(t=>t.stop()); micStream=null; audioSession("playback"); } micBadge(); }
 /* Contesto audio dedicato alla misura del microfono. Su iPhone va creato e avviato dentro il tocco
    (altrimenti resta sospeso e misura solo silenzio) e separato da quello che riproduce l'audio. */
@@ -455,8 +476,14 @@ function captureCtx(fresh){
   return capCtx;
 }
 async function startCapture(){
-  let stream; try{ stream=await mic(); }catch(e){ micErrorText=micError(e); setPhase(micErrorText); showVoteNote("Voto sospeso: "+micErrorText); return null; }
-  const c=captureCtx(); if(c.state==="suspended"){ try{ await c.resume(); }catch(e){} }
+  let stream;
+  try{ stream=await withTimeout(mic(), 6000, null); if(!stream) throw { name:"Timeout" }; }
+  catch(e){
+    // Se riaprire il microfono fuori dal tocco non è permesso, si torna a tenerlo aperto per tutta la sessione.
+    if(MIC_PAUSE && e && e.name==="NotAllowedError" && micEverOk){ MIC_PAUSE=false; showVoteNote("Questo telefono non permette di riaprire il microfono tra un giro e l'altro: da ora resta aperto (la voce potrebbe sentirsi più bassa)."); }
+    micErrorText=e && e.name==="Timeout" ? "Il microfono non ha risposto in tempo." : micError(e); setPhase(micErrorText); showVoteNote("Voto sospeso: "+micErrorText); return null; }
+  micEverOk=true;
+  const c=captureCtx(); if(c.state!=="running"){ await withTimeout(c.resume().catch(()=>{}), 1500); }
   const srcN=c.createMediaStreamSource(stream), an=c.createAnalyser(); an.fftSize=1024; srcN.connect(an);
   const buf=new Float32Array(an.fftSize), env=[];
   const h=setInterval(()=>{ an.getFloatTimeDomainData(buf); let s2=0; for(const v of buf) s2+=v*v; const rms=Math.sqrt(s2/buf.length); env.push(rms); setLevel(rms*3); },40);
