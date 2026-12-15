@@ -4422,6 +4422,1560 @@ const TED_UNITS = [
     }
    ]
   ]
+ },
+ {
+  "id": "ted-04",
+  "level": "TED",
+  "track": "ted",
+  "title": "Daniela Rus · How AI will step off the screen and into the real world",
+  "src": {
+   "name": "TED, “How AI will step off the screen and into the real world” (Daniela Rus)",
+   "date": "2024-04-19",
+   "recorded": "2024-04-16",
+   "tx": "https://www.ted.com/talks/daniela_rus_how_ai_will_step_off_the_screen_and_into_the_real_world/transcript",
+   "talk": "https://www.ted.com/talks/daniela_rus_how_ai_will_step_off_the_screen_and_into_the_real_world",
+   "yt": "QOCZYRXL0AQ",
+   "approx": true,
+   "wpm": 137,
+   "orig": "audio/orig/ted-04",
+   "parts": [
+    [
+     "orig/ted-04-p1",
+     0.0,
+     331.31
+    ],
+    [
+     "orig/ted-04-p2",
+     331.31,
+     771.19
+    ]
+   ],
+   "slug": "daniela_rus_how_ai_will_step_off_the_screen_and_into_the_real_world",
+   "excerpt": null
+  },
+  "yt": "How AI will step off the screen and into the real world",
+  "f": "Direttrice del CSAIL del MIT, nata in Romania e da decenni negli Stati Uniti: inglese americano accademico con un leggero accento dell'Europa dell'Est. Ritmo regolare, frasi brevi e molto scandite, ripete le parole chiave («physical intelligence»).",
+  "u": "Il lessico della physical AI: physical intelligence, liquid networks, neurons, attention map, training, text-to-robot, fabrication, human-to-robot. E il modo di costruire un argomento in tre punti.",
+  "t": "Le demo video spezzano il discorso: quando dice «Let me show you» segue una descrizione di immagini. Accento non americano nativo: utile per capire come suona un inglese tecnico internazionale.",
+  "s": [
+   [
+    "When I was a student studying robotics, a group of us decided to make a present for our professor's birthday.",
+    "Quando ero uno studente di robotica, un gruppo di noi decise di fare un regalo per il compleanno del nostro professore.",
+    "L'apertura: un aneddoto personale.",
+    {
+     "t": 0,
+     "tEnd": 9,
+     "ot": 0.85,
+     "oe": 7.18,
+     "key": true,
+     "sound": "“studying robotics” legato; “a group of us” = ə-group-əv-us.",
+     "build": "When I was a student, a group of us decided to X.",
+     "reuse": "When I was a young engineer, a group of us decided to map every bridge in the province."
+    }
+   ],
+   [
+    "We wanted to program our robot to cut a slice of cake for him.",
+    "Volevamo programmare un robot che tagliasse una fetta di torta per lui.",
+    "",
+    {
+     "t": 8,
+     "tEnd": 14,
+     "ot": 8.02,
+     "oe": 11.88
+    }
+   ],
+   [
+    "We pulled an all-nighter writing the software, and the next day, disaster.",
+    "Passammo tutta la notte a scrivere il software. Ma il giorno dopo fu un disastro!",
+    "",
+    {
+     "t": 13,
+     "tEnd": 20,
+     "ot": 13.15,
+     "oe": 18.9
+    }
+   ],
+   [
+    "We programmed this robot to cut a soft, round sponge cake, but we didn't coordinate well.",
+    "Abbiamo programmato questo robot per tagliare pan di spagna morbido e rotondo ma non ci siamo coordinati bene.",
+    "",
+    {
+     "t": 19,
+     "tEnd": 26,
+     "ot": 18.68,
+     "oe": 25.3
+    }
+   ],
+   [
+    "And instead, we received a square hard ice cream cake.",
+    "E invece, abbiamo ricevuto una torta gelato quadrata e dura.",
+    "",
+    {
+     "t": 25,
+     "tEnd": 31,
+     "ot": 25.58,
+     "oe": 29.95
+    }
+   ],
+   [
+    "The robot flailed wildly and nearly destroyed the cake.",
+    "Il robot si agitò all'impazzata e quasi distrusse la torta.",
+    "",
+    {
+     "t": 30,
+     "tEnd": 35,
+     "ot": 29.98,
+     "oe": 34.46
+    }
+   ],
+   [
+    "Our professor was delighted, anyway.",
+    "Il nostro professore era comunque felice.",
+    "",
+    {
+     "t": 36,
+     "tEnd": 39,
+     "ot": 35.71,
+     "oe": 38.3
+    }
+   ],
+   [
+    "He calmly pushed the stop button and declared the erratic behavior of the robot a control singularity.",
+    "Prese con calma il pulsante di arresto e dichiarò il comportamento irregolare del robot una singolarità di controllo.",
+    "",
+    {
+     "t": 38,
+     "tEnd": 47,
+     "ot": 38.44,
+     "oe": 46.24
+    }
+   ],
+   [
+    "A robotics technical term.",
+    "Un termine tecnico della robotica.",
+    "",
+    {
+     "t": 46,
+     "tEnd": 50,
+     "ot": 46.53,
+     "oe": 48.16
+    }
+   ],
+   [
+    "I was disappointed, but I learned a very important lesson.",
+    "Sono rimasta delusa, ma ho imparato una lezione molto importante.",
+    "",
+    {
+     "t": 49,
+     "tEnd": 54,
+     "ot": 49.36,
+     "oe": 52.72
+    }
+   ],
+   [
+    "The physical world, with its physics laws and imprecisions, is a far more demanding space than the digital world.",
+    "Il mondo fisico, con le sue leggi della fisica e le sue imprecisioni, è uno spazio molto più esigente del mondo digitale.",
+    "La lezione che regge tutto il talk.",
+    {
+     "t": 53,
+     "tEnd": 62,
+     "ot": 53.26,
+     "oe": 60.72,
+     "key": true,
+     "sound": "“far more demanding” con accento su far; “imprecisions” im-pre-SI-zhunz.",
+     "build": "X is a far more demanding space than Y.",
+     "reuse": "A live construction site is a far more demanding space than a digital twin."
+    }
+   ],
+   [
+    "Today, I lead MIT's Computer Science and AI lab, the largest research unit at MIT.",
+    "Oggi dirigo il laboratorio di informatica e intelligenza artificiale del MIT, la più grande unità di ricerca del MIT.",
+    "",
+    {
+     "t": 61,
+     "tEnd": 69,
+     "ot": 61.98,
+     "oe": 68.12
+    }
+   ],
+   [
+    "This is our building, where I work with brilliant and brave researchers to invent the future of computing and intelligent machines.",
+    "Questo è il nostro edificio dove lavoro con ricercatori brillanti e coraggiosi per inventare il futuro dell’informatica e delle macchine intelligenti.",
+    "",
+    {
+     "t": 68,
+     "tEnd": 78,
+     "ot": 68.28,
+     "oe": 76.68
+    }
+   ],
+   [
+    "Today in computing, artificial intelligence and robotics are largely separate fields. AI has amazed you with its decision-making and learning, but it remains confined inside computers.",
+    "Oggi, nell'informatica, intelligenza artificiale e robotica sono campi in gran parte separati. L'AI vi ha stupito con le sue decisioni e il suo apprendimento, ma resta confinata dentro i computer.",
+    "Il problema: AI e robot vivono separati.",
+    {
+     "t": 77,
+     "tEnd": 92,
+     "ot": 77.77,
+     "oe": 90.54,
+     "key": true,
+     "sound": "“largely separate” = LARJ-lee SEP-rət; “confined” con accento sulla seconda.",
+     "build": "X and Y are largely separate fields. X has amazed you with Z, but it remains confined to W.",
+     "reuse": "Inspection and maintenance are largely separate fields today, but sensors are starting to connect them."
+    }
+   ],
+   [
+    "Robots have a physical presence and can execute pre-programmed tasks, but they're not intelligent.",
+    "I robot hanno una presenza fisica e possono eseguire attività preprogrammate ma non sono intelligenti.",
+    "",
+    {
+     "t": 91,
+     "tEnd": 99,
+     "ot": 91.38,
+     "oe": 97.65
+    }
+   ],
+   [
+    "Well, this separation is starting to change.",
+    "Bene, questa separazione sta iniziando a cambiare.",
+    "",
+    {
+     "t": 98,
+     "tEnd": 102,
+     "ot": 98.63,
+     "oe": 101.17
+    }
+   ],
+   [
+    "AI is about to break free from the 2D computer screen interactions and enter a vibrant, physical 3D world.",
+    "L'AI sta per liberarsi dalle interazioni sullo schermo 2D del computer ed entrare in un mondo fisico 3D, vivo.",
+    "«be about to» = stare per (futuro immediato).",
+    {
+     "t": 101,
+     "tEnd": 111,
+     "ot": 101.77,
+     "oe": 109.89,
+     "key": true,
+     "sound": "“about to” si riduce a ə-BOW-də; “break free” due accenti.",
+     "build": "X is about to break free from Y and enter Z.",
+     "reuse": "Digital twins are about to break free from the control room and enter the field."
+    }
+   ],
+   [
+    "In my lab, we're fusing the digital intelligence of AI with the mechanical prowess of robots.",
+    "Nel mio laboratorio, stiamo fondendo l’intelligenza digitale dell’IA con le abilità meccaniche dei robot.",
+    "",
+    {
+     "t": 110,
+     "tEnd": 118,
+     "ot": 110.85,
+     "oe": 117.01
+    }
+   ],
+   [
+    "Moving AI from the digital world into the physical world is making machines intelligent and leading to the next great breakthrough, what I call physical intelligence.",
+    "Spostare l'IA dal mondo digitale a quello fisico sta rendendo le macchine intelligenti e sta portando alla prossima grande svolta, quella che chiamo intelligenza fisica.",
+    "",
+    {
+     "t": 117,
+     "tEnd": 129,
+     "ot": 117.53,
+     "oe": 127.01
+    }
+   ],
+   [
+    "Physical intelligence is when AI's power to understand text, images and other online information is used to make real-world machines smarter.",
+    "L’intelligenza fisica si verifica quando il potere dell’IA di comprendere testo, immagini e altre informazioni online viene utilizzato per rendere più intelligenti le macchine del mondo reale.",
+    "",
+    {
+     "t": 128,
+     "tEnd": 139,
+     "ot": 128.1,
+     "oe": 137.58
+    }
+   ],
+   [
+    "This means AI can help pre-programmed robots do their tasks better by using knowledge from data.",
+    "Ciò significa che l’ I.A. può aiutare i robot preprogrammati a svolgere meglio i loro compiti utilizzando la conoscenza dei dati.",
+    "",
+    {
+     "t": 138,
+     "tEnd": 148,
+     "ot": 138.21,
+     "oe": 147.44
+    }
+   ],
+   [
+    "With physical intelligence, AI doesn't just reside in our computers, but walks, rolls, flies and interacts with us in surprising ways.",
+    "Con l’intelligenza fisica, l’ IA non risiede solo nei nostri computer, ma cammina, rotola, vola e interagisce con noi in maniere sorprendenti.",
+    "",
+    {
+     "t": 147,
+     "tEnd": 160,
+     "ot": 147.51,
+     "oe": 159.18
+    }
+   ],
+   [
+    "Imagine being surrounded by helpful robots at the supermarket.",
+    "Immaginate di essere circondati da utili robot al supermercato.",
+    "",
+    {
+     "t": 159,
+     "tEnd": 164,
+     "ot": 159.27,
+     "oe": 163.52
+    }
+   ],
+   [
+    "The one on the left can help you carry a heavy box.",
+    "Quello a sinistra può aiutarti a portare una scatola pesante.",
+    "",
+    {
+     "t": 163,
+     "tEnd": 168,
+     "ot": 163.92,
+     "oe": 166.54
+    }
+   ],
+   [
+    "To make it happen, we need to do a few things.",
+    "Per farlo accadere, dobbiamo fare alcune cose.",
+    "",
+    {
+     "t": 167,
+     "tEnd": 172,
+     "ot": 167.76,
+     "oe": 170.93
+    }
+   ],
+   [
+    "We need to rethink how machines think. We need to reorganize how they are designed and how they learn.",
+    "Dobbiamo ripensare il modo in cui le macchine pensano. Dobbiamo riorganizzare come vengono progettate e come imparano.",
+    "Il programma di lavoro in due frasi parallele.",
+    {
+     "t": 171,
+     "tEnd": 181,
+     "ot": 171.15,
+     "oe": 178.62,
+     "key": true,
+     "sound": "“rethink … think”: gioco di parole, accento su RE-think; “how they are designed” passivo.",
+     "build": "We need to rethink how X. We need to reorganize how Y.",
+     "reuse": "We need to rethink how we inspect tunnels and reorganize how we plan the work."
+    }
+   ],
+   [
+    "So for physical intelligence, AI has to run on computers that fit on the body of the robot.",
+    "Quindi, per quanto riguarda l’intelligenza fisica, l’ I.A. deve funzionare su computer che si adattino al corpo del robot.",
+    "",
+    {
+     "t": 180,
+     "tEnd": 187,
+     "ot": 180.07,
+     "oe": 185.84
+    }
+   ],
+   [
+    "For example, our soft robot fish.",
+    "Ad esempio, il nostro morbido pesce robot.",
+    "",
+    {
+     "t": 186,
+     "tEnd": 190,
+     "ot": 186.37,
+     "oe": 188.67
+    }
+   ],
+   [
+    "Today's AI uses server farms that do not fit.",
+    "L’intelligenza artificiale odierna usa server farm che non sono sufficienti.",
+    "",
+    {
+     "t": 189,
+     "tEnd": 194,
+     "ot": 189.69,
+     "oe": 192.69
+    }
+   ],
+   [
+    "Today's AI also makes mistakes.",
+    "Oltretutto, l’IA odierna commette errori.",
+    "",
+    {
+     "t": 193,
+     "tEnd": 198,
+     "ot": 193.8,
+     "oe": 196.53
+    }
+   ],
+   [
+    "This AI system on a robot car does not detect pedestrians.",
+    "Questo sistema di I. A. su un’auto robot non rileva i pedoni.",
+    "",
+    {
+     "t": 197,
+     "tEnd": 203,
+     "ot": 197.05,
+     "oe": 201.08
+    }
+   ],
+   [
+    "For physical intelligence, we need small brains that do not make mistakes.",
+    "Per l'intelligenza fisica servono cervelli piccoli che non sbagliano.",
+    "Requisito chiave: AI piccola e affidabile, a bordo del robot.",
+    {
+     "t": 202,
+     "tEnd": 209,
+     "ot": 202.17,
+     "oe": 208.37,
+     "key": true,
+     "sound": "“small brains” con due accenti forti; “do not make mistakes” scandito.",
+     "build": "For X, we need Y that do not Z.",
+     "reuse": "For field robots, we need small computers that do not depend on the network."
+    }
+   ],
+   [
+    "We're tackling these challenges using inspiration from a worm called C. elegans In sharp contrast to the billions of neurons in the human brain, C. elegans has a happy life on only 302 neurons, and biologists understand the math of what each of these neurons do.",
+    "Affrontiamo queste sfide ispirandoci a un verme chiamato C. Elegans. In netto contrasto con i miliardi di neuroni del cervello umano, C. elegans ha una vita felice avendo soli 302 neuroni e i biologi comprendono i calcoli che ognuno di questi neuroni compie.",
+    "",
+    {
+     "t": 208,
+     "tEnd": 230,
+     "ot": 208.47,
+     "oe": 229.77
+    }
+   ],
+   [
+    "So here's the idea.",
+    "Quindi ecco l'idea.",
+    "",
+    {
+     "t": 229,
+     "tEnd": 232,
+     "ot": 229.82,
+     "oe": 230.98
+    }
+   ],
+   [
+    "Can we build AI using inspiration from the math of these neurons?",
+    "Possiamo costruire l’ I.A. ispirandoci ai calcoli di questi neuroni?",
+    "",
+    {
+     "t": 231,
+     "tEnd": 239,
+     "ot": 229.82,
+     "oe": 237.95
+    }
+   ],
+   [
+    "We have developed, together with my collaborators and students, a new approach to AI we call “liquid networks.”",
+    "Abbiamo sviluppato, insieme ai miei collaboratori e studenti, un nuovo approccio all'IA che chiamiamo «reti liquide».",
+    "",
+    {
+     "t": 238,
+     "tEnd": 247,
+     "ot": 238.03,
+     "oe": 245.85
+    }
+   ],
+   [
+    "And liquid networks results in much more compact and explainable solutions than today's traditional AI solutions.",
+    "E le reti liquide si traducono in soluzioni molto più semplici e comprensibili rispetto alle soluzioni tradizionali di oggi giorno.",
+    "",
+    {
+     "t": 246,
+     "tEnd": 255,
+     "ot": 246.6,
+     "oe": 253.06
+    }
+   ],
+   [
+    "Let me show you.",
+    "Lasciate che ve lo mostri.",
+    "",
+    {
+     "t": 254,
+     "tEnd": 256,
+     "ot": 253.05,
+     "oe": 255.64
+    }
+   ],
+   [
+    "This is our self-driving car.",
+    "Questa è la nostra auto a guida autonoma.",
+    "",
+    {
+     "t": 255,
+     "tEnd": 259,
+     "ot": 255.42,
+     "oe": 257.82
+    }
+   ],
+   [
+    "It's trained using a traditional AI solution, the kind you find in many applications today.",
+    "È addestrata utilizzando una soluzione di I. A. tradizionale, del tipo che si trova già oggi in molti prodotti.",
+    "",
+    {
+     "t": 258,
+     "tEnd": 265,
+     "ot": 258.33,
+     "oe": 263.62
+    }
+   ],
+   [
+    "This is the dashboard of the car.",
+    "Questo è il cruscotto dell'auto.",
+    "",
+    {
+     "t": 264,
+     "tEnd": 267,
+     "ot": 264.57,
+     "oe": 266.42
+    }
+   ],
+   [
+    "In the lower right corner, you'll see the map.",
+    "Nell’angolo in basso a destra vedete la mappa.",
+    "",
+    {
+     "t": 266,
+     "tEnd": 270,
+     "ot": 266.69,
+     "oe": 268.99
+    }
+   ],
+   [
+    "In the upper left corner, the camera input stream.",
+    "Nell'angolo in alto a sinistra, lo stream di input della telecamera.",
+    "",
+    {
+     "t": 269,
+     "tEnd": 273,
+     "ot": 269.06,
+     "oe": 271.99
+    }
+   ],
+   [
+    "And the big box in the middle with the blinking lights is the decision-making engine.",
+    "E la grande scatola al centro con le luci lampeggianti è il motore decisionale.",
+    "",
+    {
+     "t": 272,
+     "tEnd": 278,
+     "ot": 272.32,
+     "oe": 277.14
+    }
+   ],
+   [
+    "It consists of tens of thousands of artificial neurons, and it decides how the car should steer.",
+    "È composta da decine di migliaia di neuroni artificiali e decide come deve sterzare l'auto.",
+    "",
+    {
+     "t": 277,
+     "tEnd": 285,
+     "ot": 277.37,
+     "oe": 283.62
+    }
+   ],
+   [
+    "It is impossible to correlate the activity of these neurons with the behavior of the car.",
+    "È impossibile mettere in relazione l'attività di questi neuroni con il comportamento dell'auto.",
+    "Il limite dell'AI tradizionale: non si capisce perché decide.",
+    {
+     "t": 284,
+     "tEnd": 291,
+     "ot": 284.56,
+     "oe": 289.29,
+     "key": true,
+     "sound": "“correlate” = KOR-ə-layt; “behavior” bi-HAY-vyər.",
+     "build": "It is impossible to correlate X with Y.",
+     "reuse": "Without sensors, it is impossible to correlate traffic loads with the cracks we see."
+    }
+   ],
+   [
+    "Moreover, if you look at the lower left side, you see where in the image this decision-making engine looks to tell the car what to do.",
+    "Inoltre, se guardate in basso a sinistra, vedete dove nell’immagine questo motore decisionale cerca di dire all'auto cosa fare.",
+    "",
+    {
+     "t": 290,
+     "tEnd": 300,
+     "ot": 290.19,
+     "oe": 299.25
+    }
+   ],
+   [
+    "And you see how noisy it is.",
+    "E vedete quanto sia complesso.",
+    "",
+    {
+     "t": 299,
+     "tEnd": 302,
+     "ot": 299.78,
+     "oe": 301.18
+    }
+   ],
+   [
+    "And this car drives by looking at the bushes and the trees on the side of the road.",
+    "Quest’auto si guida osservando i cespugli e gli alberi sul lato della strada.",
+    "",
+    {
+     "t": 301,
+     "tEnd": 307,
+     "ot": 299.78,
+     "oe": 306.84
+    }
+   ],
+   [
+    "That's not how we drive.",
+    "Non è così che guidiamo.",
+    "",
+    {
+     "t": 306,
+     "tEnd": 309,
+     "ot": 306.98,
+     "oe": 308.23
+    }
+   ],
+   [
+    "People look at the road.",
+    "Le persone guardano la strada.",
+    "",
+    {
+     "t": 308,
+     "tEnd": 311,
+     "ot": 308.43,
+     "oe": 310.13
+    }
+   ],
+   [
+    "Now contrast this with our liquid network solution, which consists of only 19 neurons rather than tens of thousands.",
+    "Ora confrontatelo con la nostra soluzione di rete liquida, che è composta da soli 19 neuroni anziché decine di migliaia.",
+    "",
+    {
+     "t": 310,
+     "tEnd": 319,
+     "ot": 309.93,
+     "oe": 318.16
+    }
+   ],
+   [
+    "And look at its attention map.",
+    "E guardate la sua mappa dell'attenzione.",
+    "",
+    {
+     "t": 318,
+     "tEnd": 320,
+     "ot": 318.35,
+     "oe": 319.82
+    }
+   ],
+   [
+    "It's so clean and focused on the road horizon and the side of the road.",
+    "È così nitida e concentrata sull’orizzonte stradale e sul lato della strada.",
+    "",
+    {
+     "t": 319,
+     "tEnd": 325,
+     "ot": 318.35,
+     "oe": 323.97
+    }
+   ],
+   [
+    "Because these models are so much smaller, we actually understand how they make decisions.",
+    "Poiché questi modelli sono molto più piccoli, capiamo davvero come prendono le decisioni.",
+    "Il vantaggio delle liquid networks: spiegabilità.",
+    {
+     "t": 324,
+     "tEnd": 332,
+     "ot": 325.01,
+     "oe": 331.25,
+     "key": true,
+     "sound": "“so much smaller” con accento su much; “actually” = AK-chə-lee.",
+     "build": "Because X is so much smaller, we actually understand how Y.",
+     "reuse": "Because the model is so much smaller, we actually understand how it flags a defect."
+    }
+   ],
+   [
+    "So how did we get this performance?",
+    "Allora come abbiamo ottenuto questa performance?",
+    "",
+    {
+     "t": 331,
+     "tEnd": 335,
+     "ot": 331.31,
+     "oe": 333.54
+    }
+   ],
+   [
+    "Well, in a traditional AI system, the computational neuron is the artificial neuron, and the artificial neuron is essentially an on/off computational unit.",
+    "Bene, in un sistema di I.A. tradizionale il neurone computazionale è il neurone artificiale e il neurone artificiale è essenzialmente un’unità computazionale on/off.",
+    "",
+    {
+     "t": 334,
+     "tEnd": 345,
+     "ot": 334.91,
+     "oe": 344.84
+    }
+   ],
+   [
+    "It takes in some numbers, adds them up, applies some basic math and passes along the result.",
+    "Prende alcuni numeri, li somma, applica alcuni calcoli matematici di base e trasmette il risultato.",
+    "",
+    {
+     "t": 344,
+     "tEnd": 351,
+     "ot": 344.95,
+     "oe": 350.18
+    }
+   ],
+   [
+    "And this is complex because it happens across thousands of computational units.",
+    "E questo è complesso perché avviene in migliaia di unità computazionali.",
+    "",
+    {
+     "t": 350,
+     "tEnd": 356,
+     "ot": 350.52,
+     "oe": 355.18
+    }
+   ],
+   [
+    "In liquid networks, we have fewer neurons, but each one does more complex math.",
+    "Nelle reti liquide, abbiamo meno neuroni, ma ognuno esegue calcoli più complessi.",
+    "",
+    {
+     "t": 355,
+     "tEnd": 362,
+     "ot": 355.93,
+     "oe": 361.26
+    }
+   ],
+   [
+    "Here's what happens inside our liquid neuron.",
+    "Ecco cosa succede all'interno del nostro neurone liquido.",
+    "",
+    {
+     "t": 361,
+     "tEnd": 365,
+     "ot": 361.73,
+     "oe": 364.0
+    }
+   ],
+   [
+    "We use differential equations to model the neural computation and the artificial synapse.",
+    "Utilizziamo equazioni differenziali per modellare il calcolo neurale e la sinapsi artificiale.",
+    "",
+    {
+     "t": 364,
+     "tEnd": 371,
+     "ot": 364.73,
+     "oe": 370.24
+    }
+   ],
+   [
+    "And these differential equations are what biologists have mapped for the neural structure of the worms.",
+    "E queste equazioni differenziali sono ciò che i biologi hanno mappato per la struttura neurale dei vermi.",
+    "",
+    {
+     "t": 370,
+     "tEnd": 379,
+     "ot": 370.93,
+     "oe": 377.9
+    }
+   ],
+   [
+    "We also wire the neurons differently to increase the information flow.",
+    "Colleghiamo poi i neuroni in modo diverso per aumentare il flusso di informazioni.",
+    "",
+    {
+     "t": 378,
+     "tEnd": 385,
+     "ot": 378.82,
+     "oe": 383.7
+    }
+   ],
+   [
+    "Well, these changes yield phenomenal results.",
+    "Bene, questi cambiamenti producono risultati fenomenali.",
+    "",
+    {
+     "t": 384,
+     "tEnd": 388,
+     "ot": 383.89,
+     "oe": 387.05
+    }
+   ],
+   [
+    "Traditional AI systems are frozen after training. That means they cannot continue to improve when we deploy them in a physical world in the wild.",
+    "I sistemi di AI tradizionali sono congelati dopo l'addestramento: non possono continuare a migliorare quando li mettiamo nel mondo fisico, in condizioni reali.",
+    "Passivo (are frozen) + «in the wild» = fuori dal laboratorio.",
+    {
+     "t": 387,
+     "tEnd": 397,
+     "ot": 387.53,
+     "oe": 396.46,
+     "key": true,
+     "sound": "“frozen after training” legato; “in the wild” = in-thə-WAILD.",
+     "build": "X are frozen after Y. That means they cannot Z when we W.",
+     "reuse": "Our inspection models are frozen after training, so they cannot learn from new bridges."
+    }
+   ],
+   [
+    "We just wait for the next release.",
+    "Possiamo solo attendere la prossima release.",
+    "",
+    {
+     "t": 396,
+     "tEnd": 400,
+     "ot": 396.7,
+     "oe": 398.56
+    }
+   ],
+   [
+    "Because of what's happening inside the liquid neuron, liquid networks continue to adapt after training based on the inputs that they see.",
+    "Per via di ciò che sta accadendo all’interno del neurone liquido, le reti liquide continuano ad adattarsi dopo l’allenamento in base agli input che vedono.",
+    "",
+    {
+     "t": 399,
+     "tEnd": 408,
+     "ot": 399.82,
+     "oe": 407.82
+    }
+   ],
+   [
+    "Let me show you.",
+    "Lasciate che ve lo mostri.",
+    "",
+    {
+     "t": 407,
+     "tEnd": 410,
+     "ot": 407.97,
+     "oe": 410.04
+    }
+   ],
+   [
+    "We trained traditional AI and liquid networks using summertime videos like these ones, and the task was to find things in the woods.",
+    "Abbiamo addestrato l’ I.A. tradizionale e le reti liquide utilizzando video estivi come questi, e il compito era trovare cose nei boschi.",
+    "",
+    {
+     "t": 409,
+     "tEnd": 420,
+     "ot": 409.82,
+     "oe": 419.16
+    }
+   ],
+   [
+    "All the models learned how to do the task in the summer.",
+    "Tutti i modelli hanno imparato a svolgere questo compito in estate.",
+    "",
+    {
+     "t": 419,
+     "tEnd": 424,
+     "ot": 419.37,
+     "oe": 422.41
+    }
+   ],
+   [
+    "Then we tried to use the models on drones in the fall.",
+    "Poi abbiamo provato a usare i modelli sui droni in autunno.",
+    "",
+    {
+     "t": 423,
+     "tEnd": 427,
+     "ot": 423.09,
+     "oe": 426.23
+    }
+   ],
+   [
+    "The traditional AI solution gets confused by the background.",
+    "La soluzione di intelligenza artificiale tradizionale viene confusa dallo sfondo.",
+    "",
+    {
+     "t": 426,
+     "tEnd": 431,
+     "ot": 426.85,
+     "oe": 430.64
+    }
+   ],
+   [
+    "Look at the attention map, cannot do the task.",
+    "Guardate la mappa dell’attenzione, non riesce a svolgere il compito.",
+    "",
+    {
+     "t": 430,
+     "tEnd": 434,
+     "ot": 430.34,
+     "oe": 433.33
+    }
+   ],
+   [
+    "Liquid networks do not get confused by the background and very successfully execute the task.",
+    "Le reti liquide non vengono confuse dallo sfondo ed eseguono l’operazione con grande successo.",
+    "",
+    {
+     "t": 433,
+     "tEnd": 442,
+     "ot": 433.86,
+     "oe": 440.85
+    }
+   ],
+   [
+    "So this is it.",
+    "Quindi è tutto qui.",
+    "",
+    {
+     "t": 441,
+     "tEnd": 443,
+     "ot": 441.18,
+     "oe": 442.45
+    }
+   ],
+   [
+    "This is the step forward: AI that adapts after training.",
+    "Questo è il passo avanti: un’ IA che si adatta dopo l’allenamento.",
+    "",
+    {
+     "t": 442,
+     "tEnd": 448,
+     "ot": 442.42,
+     "oe": 447.24
+    }
+   ],
+   [
+    "Liquid networks are important because they give us a new way of getting machines to think that is rooted into physics models, a new technology for AI.",
+    "Le reti liquide sono importanti perché ci offrono un nuovo modo di indurre le macchine a pensare basato su modelli fisici, una nuova tecnologia per l'IA.",
+    "",
+    {
+     "t": 447,
+     "tEnd": 460,
+     "ot": 447.02,
+     "oe": 459.28
+    }
+   ],
+   [
+    "We can run them on smartphones, on robots, on enterprise computers, and even on new types of machines that we can now begin to imagine and design.",
+    "Possiamo eseguirle su smartphone, robot, computer aziendali e persino su nuovi tipi di macchine che ora possiamo iniziare a immaginare e progettare.",
+    "",
+    {
+     "t": 459,
+     "tEnd": 471,
+     "ot": 459.89,
+     "oe": 469.84
+    }
+   ],
+   [
+    "The second aspect of physical intelligence.",
+    "Il secondo aspetto dell’intelligenza fisica.",
+    "",
+    {
+     "t": 470,
+     "tEnd": 474,
+     "ot": 470.08,
+     "oe": 472.54
+    }
+   ],
+   [
+    "So by now you've probably generated images using text-to-image systems.",
+    "Quindi, a questo punto, probabilmente avrete generato immagini utilizzando sistemi di conversione da testo a immagine.",
+    "",
+    {
+     "t": 473,
+     "tEnd": 479,
+     "ot": 473.35,
+     "oe": 478.69
+    }
+   ],
+   [
+    "We can also do text-to-robot, but not using today's AI solutions because they work on statistics and do not understand physics.",
+    "Possiamo anche fare text-to-robot, ma non utilizzando le soluzioni di I.A. attuali perché si basano sulle statistiche e non comprendono la fisica.",
+    "",
+    {
+     "t": 478,
+     "tEnd": 488,
+     "ot": 478.94,
+     "oe": 486.64
+    }
+   ],
+   [
+    "In my lab, we developed an approach that guides the design process by checking and simulating the physical constraints for the machine.",
+    "Nel mio laboratorio, abbiamo sviluppato un approccio che guida il processo di progettazione controllando e simulando i vincoli fisici della macchina.",
+    "",
+    {
+     "t": 487,
+     "tEnd": 499,
+     "ot": 487.63,
+     "oe": 497.74
+    }
+   ],
+   [
+    "We start with a language prompt, \"Make me a robot that can walk forward,\" and our system generates the designs including shape, materials, actuators, sensors, the program to control it and the fabrication files to make it.",
+    "Iniziamo con un prompt linguistico, «Costruisci un robot che possa camminare in avanti», e il nostro sistema genera i progetti tra cui forma, materiali, attuatori, sensori, il programma per controllarlo e i file di fabbricazione per realizzarlo.",
+    "",
+    {
+     "t": 498,
+     "tEnd": 515,
+     "ot": 498.2,
+     "oe": 513.85
+    }
+   ],
+   [
+    "And then the designs get refined in simulation until they meet the specifications.",
+    "E poi i progetti vengono perfezionati durante le simulazioni fino a soddisfare i requisiti.",
+    "",
+    {
+     "t": 514,
+     "tEnd": 521,
+     "ot": 514.28,
+     "oe": 520.11
+    }
+   ],
+   [
+    "So in a few hours we can go from idea to controllable physical machine.",
+    "Così in poche ore possiamo passare da un'idea a una macchina fisica controllabile.",
+    "Il risultato del text-to-robot.",
+    {
+     "t": 520,
+     "tEnd": 528,
+     "ot": 520.82,
+     "oe": 526.67,
+     "key": true,
+     "sound": "“in a few hours” = in-ə-few-OURS; “controllable” con accento su TROLL.",
+     "build": "In a few hours we can go from X to Y.",
+     "reuse": "In a few days we can go from a drone survey to a full digital twin."
+    }
+   ],
+   [
+    "We can also do image-to-robot.",
+    "Possiamo anche fare image-to-robot.",
+    "",
+    {
+     "t": 527,
+     "tEnd": 530,
+     "ot": 527.99,
+     "oe": 529.74
+    }
+   ],
+   [
+    "This photo can be transformed into a cuddly robotic bunny.",
+    "Questa foto può essere trasformata in un tenero coniglietto robotico.",
+    "",
+    {
+     "t": 529,
+     "tEnd": 536,
+     "ot": 529.98,
+     "oe": 534.4
+    }
+   ],
+   [
+    "To do so, our algorithm computes a 3D representation of the photo that gets sliced and folded, printed.",
+    "Per farlo, il nostro algoritmo calcola una rappresentazione 3D della foto che viene tagliata, piegata e stampata.",
+    "",
+    {
+     "t": 535,
+     "tEnd": 545,
+     "ot": 535.12,
+     "oe": 544.53
+    }
+   ],
+   [
+    "Then we fold the printed layers, we string some motors and sensors.",
+    "Quindi pieghiamo gli strati stampati, inseriamo alcuni motori e sensori.",
+    "",
+    {
+     "t": 544,
+     "tEnd": 550,
+     "ot": 544.68,
+     "oe": 548.6
+    }
+   ],
+   [
+    "We write some code, and we get the bunny you see in this video.",
+    "Scriviamo del codice e otteniamo il coniglietto che vedete in questo video.",
+    "",
+    {
+     "t": 549,
+     "tEnd": 554,
+     "ot": 548.78,
+     "oe": 552.27
+    }
+   ],
+   [
+    "We can use this approach to make anything almost, from an image, from a photo.",
+    "Possiamo usare questo approccio per creare quasi qualsiasi cosa, partendo da un'immagine, da una foto.",
+    "",
+    {
+     "t": 553,
+     "tEnd": 560,
+     "ot": 553.35,
+     "oe": 559.82
+    }
+   ],
+   [
+    "So the ability to transform text into images and to transform images into robots is important,",
+    "Quindi la capacità di trasformare il testo in immagini e di trasformare le immagini in robot è importante,",
+    "",
+    {
+     "t": 559,
+     "tEnd": 568,
+     "ot": 559.6,
+     "oe": 567.8
+    }
+   ],
+   [
+    "because we are drastically reducing the amount of time and the resources needed to prototype and test new products, and this is allowing for a much faster innovation cycle.",
+    "perché stiamo riducendo drasticamente il tempo e le risorse necessari per prototipare e testare nuovi prodotti, e questo permette un ciclo di innovazione molto più veloce.",
+    "Present continuous per un cambiamento in corso.",
+    {
+     "t": 567,
+     "tEnd": 582,
+     "ot": 567.98,
+     "oe": 580.58,
+     "key": true,
+     "sound": "“drastically” = DRAS-tik-lee; “prototype” PRO-tə-type.",
+     "build": "We are drastically reducing X, and this is allowing for Y.",
+     "reuse": "We are drastically reducing site visits, and this is allowing for faster tender preparation."
+    }
+   ],
+   [
+    "And now we are ready to even make the leap to get these machines to learn.",
+    "E ora siamo pronti anche a fare il grande salto per far sì che queste macchine imparino.",
+    "",
+    {
+     "t": 581,
+     "tEnd": 588,
+     "ot": 581.65,
+     "oe": 586.88
+    }
+   ],
+   [
+    "The third aspect of physical intelligence.",
+    "Il terzo aspetto dell'intelligenza fisica.",
+    "",
+    {
+     "t": 587,
+     "tEnd": 592,
+     "ot": 587.04,
+     "oe": 589.85
+    }
+   ],
+   [
+    "These machines can learn from humans how to do tasks.",
+    "Queste macchine possono imparare dagli umani come eseguire le attività.",
+    "",
+    {
+     "t": 591,
+     "tEnd": 594,
+     "ot": 591.0,
+     "oe": 593.68
+    }
+   ],
+   [
+    "You can think of it as human-to-robot.",
+    "Potete immaginarlo come una relazione tra uomo e robot.",
+    "",
+    {
+     "t": 593,
+     "tEnd": 597,
+     "ot": 593.38,
+     "oe": 596.26
+    }
+   ],
+   [
+    "In my lab, we created a kitchen environment where we instrument people with sensors, and we collect a lot of data about how people do kitchen tasks.",
+    "Nel mio laboratorio, abbiamo creato un ambiente di cucina in cui applichiamo sensori alle persone e raccogliamo molti dati su come le persone svolgono le attività in cucina.",
+    "",
+    {
+     "t": 596,
+     "tEnd": 607,
+     "ot": 596.06,
+     "oe": 605.61
+    }
+   ],
+   [
+    "We need physical data because videos do not capture the dynamics of the task.",
+    "Ci servono dati fisici, perché i video non catturano la dinamica del compito.",
+    "Perché per insegnare ai robot servono sensori, non solo video.",
+    {
+     "t": 606,
+     "tEnd": 613,
+     "ot": 605.86,
+     "oe": 612.24,
+     "key": true,
+     "sound": "“physical data” = FIZ-i-kəl DAY-tə (americano); “dynamics” dai-NAM-iks.",
+     "build": "We need X because Y do not capture Z.",
+     "reuse": "We need vibration data because photos do not capture the dynamics of the structure."
+    }
+   ],
+   [
+    "So we collect muscle, pose, even gaze information about how people do tasks.",
+    "Quindi raccogliamo informazioni sui muscoli, sulla posa e persino sullo sguardo con cui le persone svolgano le attività.",
+    "",
+    {
+     "t": 612,
+     "tEnd": 618,
+     "ot": 611.94,
+     "oe": 617.4
+    }
+   ],
+   [
+    "And then we train AI using this data to teach robots how to do the same tasks.",
+    "E poi addestriamo l’ I.A. utilizzando questi dati per insegnare ai robot come svolgere le stesse attività.",
+    "",
+    {
+     "t": 617,
+     "tEnd": 626,
+     "ot": 617.19,
+     "oe": 625.1
+    }
+   ],
+   [
+    "And the end result is machines that move with grace and agility, as well as adapt and learn.",
+    "E il risultato finale sono macchine che si muovono con grazia e agilità, oltre ad adattarsi e apprendere.",
+    "",
+    {
+     "t": 625,
+     "tEnd": 634,
+     "ot": 624.6,
+     "oe": 632.72
+    }
+   ],
+   [
+    "Physical intelligence.",
+    "Intelligenza fisica.",
+    "",
+    {
+     "t": 633,
+     "tEnd": 636,
+     "ot": 633.05,
+     "oe": 634.47
+    }
+   ],
+   [
+    "We can use this approach to teach robots how to do a wide range of tasks: food preparation, cleaning and so much more.",
+    "Possiamo usare questo approccio per insegnare ai robot come svolgere una vasta gamma di attività: preparazione del cibo, pulizia e molto altro ancora.",
+    "",
+    {
+     "t": 635,
+     "tEnd": 646,
+     "ot": 635.68,
+     "oe": 645.73
+    }
+   ],
+   [
+    "The ability to turn images and text into functional machines, coupled with using liquid networks to create powerful brains for these machines that can learn from humans, is incredibly exciting.",
+    "La capacità di trasformare immagini e testo in macchine funzionali, unita all'utilizzo di reti liquide creare cervelli potenti per queste macchine in grado di imparare dagli umani è incredibilmente interessante.",
+    "",
+    {
+     "t": 645,
+     "tEnd": 660,
+     "ot": 645.82,
+     "oe": 658.56
+    }
+   ],
+   [
+    "Because this means we can make almost anything we imagine.",
+    "Significa che possiamo realizzare quasi tutto ciò che immaginiamo.",
+    "",
+    {
+     "t": 659,
+     "tEnd": 665,
+     "ot": 659.04,
+     "oe": 663.11
+    }
+   ],
+   [
+    "Today's AI has a ceiling. It requires server farms. It's not sustainable. It makes inexplicable mistakes.",
+    "L'AI di oggi ha un limite. Richiede enormi data center. Non è sostenibile. Fa errori inspiegabili.",
+    "Quattro frasi brevi in fila: lo stile delle conclusioni americane.",
+    {
+     "t": 664,
+     "tEnd": 672,
+     "ot": 664.17,
+     "oe": 671.34,
+     "key": true,
+     "sound": "“ceiling” = SEE-ling; “inexplicable” in-ek-SPLIK-ə-bəl.",
+     "build": "X has a ceiling. It requires Y. It's not Z.",
+     "reuse": "Manual inspection has a ceiling. It requires crews on site. It's not scalable."
+    }
+   ],
+   [
+    "Let's not settle for the current offering.",
+    "Non accontentiamoci dell'offerta attuale.",
+    "",
+    {
+     "t": 671,
+     "tEnd": 675,
+     "ot": 671.53,
+     "oe": 673.8
+    }
+   ],
+   [
+    "When AI moves into the physical world, the opportunities for benefits and for breakthroughs is extraordinary.",
+    "Quando l'IA entra nel mondo fisico, le opportunità di vantaggi e di scoperte sono straordinarie.",
+    "",
+    {
+     "t": 674,
+     "tEnd": 684,
+     "ot": 674.65,
+     "oe": 681.93
+    }
+   ],
+   [
+    "You can get personal assistants that optimize your routines and anticipate your needs, bespoke machines that help you at work and robots that delight you in your spare time.",
+    "Potete contare su assistenti personali che ottimizzino la vostra routine e anticipino le vostre esigenze, macchine su misura che vi aiutino sul lavoro e robot che vi delizino nel tempo libero.",
+    "",
+    {
+     "t": 683,
+     "tEnd": 697,
+     "ot": 683.32,
+     "oe": 695.87
+    }
+   ],
+   [
+    "The promise of physical intelligence is to transcend our human limitations with capabilities that extend our reach, amplify our strengths and refine our precision and grant us ways to interact with the world we've only dreamed of.",
+    "Lo scopo dell’intelligenza fisica è quello di superare i nostri limiti umani con capacità che vadano oltre la nostra portata, amplifichino i nostri punti di forza, perfezionino la nostra precisione e ci offrano modi per interagire con il mondo che finora abbiamo solo sognato.",
+    "",
+    {
+     "t": 696,
+     "tEnd": 716,
+     "ot": 696.79,
+     "oe": 713.96
+    }
+   ],
+   [
+    "We are the only species so advanced, so aware, so capable of building these extraordinary tools.",
+    "Siamo l'unica specie così avanzata, così consapevole, così capace di costruire questi strumenti straordinari.",
+    "",
+    {
+     "t": 715,
+     "tEnd": 724,
+     "ot": 715.07,
+     "oe": 723.98
+    }
+   ],
+   [
+    "Yet, developing physical intelligence is teaching us that we have so much more to learn about technology and about ourselves.",
+    "Eppure, lo sviluppo dell’intelligenza fisica ci sta insegnando che abbiamo ancora molto da imparare sulla tecnologia e su noi stessi.",
+    "",
+    {
+     "t": 723,
+     "tEnd": 733,
+     "ot": 723.51,
+     "oe": 731.94
+    }
+   ],
+   [
+    "We need human guiding hands over AI sooner rather than later. After all, we remain responsible for this planet and everything living on it.",
+    "Servono mani umane che guidino l'AI, prima piuttosto che poi. Dopotutto, restiamo responsabili di questo pianeta e di tutto ciò che vi vive.",
+    "«sooner rather than later» = il prima possibile.",
+    {
+     "t": 732,
+     "tEnd": 743,
+     "ot": 732.73,
+     "oe": 742.07,
+     "key": true,
+     "sound": "“sooner rather than later” tutto legato, accento su SOO e LAY.",
+     "build": "We need X sooner rather than later. After all, we remain responsible for Y.",
+     "reuse": "We need clear rules on data sooner rather than later. After all, we remain responsible for public safety."
+    }
+   ],
+   [
+    "I remain convinced that we have the power to use physical intelligence to ensure a better future for humanity and for the planet.",
+    "Rimango convinta che abbiamo il potere di usare l'intelligenza fisica per garantire un futuro migliore per l'umanità e per il pianeta.",
+    "",
+    {
+     "t": 742,
+     "tEnd": 753,
+     "ot": 742.94,
+     "oe": 752.78
+    }
+   ],
+   [
+    "And I'd like to invite you to help us in this quest.",
+    "E vorrei invitarvi ad aiutarci in questa ricerca.",
+    "",
+    {
+     "t": 752,
+     "tEnd": 757,
+     "ot": 752.96,
+     "oe": 755.74
+    }
+   ],
+   [
+    "Some of you will help develop physical intelligence.",
+    "Alcuni di voi aiuteranno a sviluppare l’intelligenza fisica.",
+    "",
+    {
+     "t": 756,
+     "tEnd": 760,
+     "ot": 756.44,
+     "oe": 759.5
+    }
+   ],
+   [
+    "Some of you will use it.",
+    "Alcuni di voi la useranno.",
+    "",
+    {
+     "t": 759,
+     "tEnd": 762,
+     "ot": 759.81,
+     "oe": 761.39
+    }
+   ],
+   [
+    "And some of you will invent the future.",
+    "E alcuni di voi inventeranno il futuro.",
+    "",
+    {
+     "t": 761,
+     "tEnd": 765,
+     "ot": 761.82,
+     "oe": 764.26
+    }
+   ],
+   [
+    "Thank you.",
+    "Grazie.",
+    "",
+    {
+     "t": 764,
+     "tEnd": 766,
+     "ot": 764.65,
+     "oe": 765.37
+    }
+   ]
+  ],
+  "full": [
+   [
+    0,
+    "When I was a student studying robotics, a group of us decided to make a present for our professor's birthday. We wanted to program our robot to cut a slice of cake for him. We pulled an all-nighter writing the software, and the next day, disaster. We programmed this robot to cut a soft, round sponge cake, but we didn't coordinate well. And instead, we received a square hard ice cream cake. The robot flailed wildly and nearly destroyed the cake. Our professor was delighted, anyway. He calmly pushed the stop button and declared the erratic behavior of the robot a control singularity. A robotics technical term. I was disappointed, but I learned a very important lesson. The physical world, with its physics laws and imprecisions, is a far more demanding space than the digital world. Today, I lead MIT's Computer Science and AI lab, the largest research unit at MIT. This is our building, where I work with brilliant and brave researchers to invent the future of computing and intelligent machines. Today in computing, artificial intelligence and robotics are largely separate fields. AI has amazed you with its decision-making and learning, but it remains confined inside computers. Robots have a physical presence and can execute pre-programmed tasks, but they're not intelligent. Well, this separation is starting to change. AI is about to break free from the 2D computer screen interactions and enter a vibrant, physical 3D world. In my lab, we're fusing the digital intelligence of AI with the mechanical prowess of robots. Moving AI from the digital world into the physical world is making machines intelligent and leading to the next great breakthrough, what I call physical intelligence. Physical intelligence is when AI's power to understand text, images and other online information is used to make real-world machines smarter. This means AI can help pre-programmed robots do their tasks better by using knowledge from data. With physical intelligence, AI doesn't just reside in our computers, but walks, rolls, flies and interacts with us in surprising ways. Imagine being surrounded by helpful robots at the supermarket. The one on the left can help you carry a heavy box. To make it happen, we need to do a few things. We need to rethink how machines think. We need to reorganize how they are designed and how they learn. So for physical intelligence, AI has to run on computers that fit on the body of the robot. For example, our soft robot fish. Today's AI uses server farms that do not fit. Today's AI also makes mistakes. This AI system on a robot car does not detect pedestrians. For physical intelligence, we need small brains that do not make mistakes. We're tackling these challenges using inspiration from a worm called C. elegans In sharp contrast to the billions of neurons in the human brain, C. elegans has a happy life on only 302 neurons, and biologists understand the math of what each of these neurons do. So here's the idea. Can we build AI using inspiration from the math of these neurons? We have developed, together with my collaborators and students, a new approach to AI we call “liquid networks.” And liquid networks results in much more compact and explainable solutions than today's traditional AI solutions. Let me show you. This is our self-driving car. It's trained using a traditional AI solution, the kind you find in many applications today. This is the dashboard of the car. In the lower right corner, you'll see the map. In the upper left corner, the camera input stream. And the big box in the middle with the blinking lights is the decision-making engine. It consists of tens of thousands of artificial neurons, and it decides how the car should steer. It is impossible to correlate the activity of these neurons with the behavior of the car. Moreover, if you look at the lower left side, you see where in the image this decision-making engine looks to tell the car what to do. And you see how noisy it is. And this car drives by looking at the bushes and the trees on the side of the road. That's not how we drive. People look at the road. Now contrast this with our liquid network solution, which consists of only 19 neurons rather than tens of thousands. And look at its attention map. It's so clean and focused on the road horizon and the side of the road. Because these models are so much smaller, we actually understand how they make decisions.",
+    0.0,
+    329.83
+   ],
+   [
+    331,
+    "So how did we get this performance? Well, in a traditional AI system, the computational neuron is the artificial neuron, and the artificial neuron is essentially an on/off computational unit. It takes in some numbers, adds them up, applies some basic math and passes along the result. And this is complex because it happens across thousands of computational units. In liquid networks, we have fewer neurons, but each one does more complex math. Here's what happens inside our liquid neuron. We use differential equations to model the neural computation and the artificial synapse. And these differential equations are what biologists have mapped for the neural structure of the worms. We also wire the neurons differently to increase the information flow. Well, these changes yield phenomenal results. Traditional AI systems are frozen after training. That means they cannot continue to improve when we deploy them in a physical world in the wild. We just wait for the next release. Because of what's happening inside the liquid neuron, liquid networks continue to adapt after training based on the inputs that they see. Let me show you. We trained traditional AI and liquid networks using summertime videos like these ones, and the task was to find things in the woods. All the models learned how to do the task in the summer. Then we tried to use the models on drones in the fall. The traditional AI solution gets confused by the background. Look at the attention map, cannot do the task. Liquid networks do not get confused by the background and very successfully execute the task. So this is it. This is the step forward: AI that adapts after training. Liquid networks are important because they give us a new way of getting machines to think that is rooted into physics models, a new technology for AI. We can run them on smartphones, on robots, on enterprise computers, and even on new types of machines that we can now begin to imagine and design. The second aspect of physical intelligence. So by now you've probably generated images using text-to-image systems. We can also do text-to-robot, but not using today's AI solutions because they work on statistics and do not understand physics. In my lab, we developed an approach that guides the design process by checking and simulating the physical constraints for the machine. We start with a language prompt, \"Make me a robot that can walk forward,\" and our system generates the designs including shape, materials, actuators, sensors, the program to control it and the fabrication files to make it. And then the designs get refined in simulation until they meet the specifications. So in a few hours we can go from idea to controllable physical machine. We can also do image-to-robot. This photo can be transformed into a cuddly robotic bunny. To do so, our algorithm computes a 3D representation of the photo that gets sliced and folded, printed. Then we fold the printed layers, we string some motors and sensors. We write some code, and we get the bunny you see in this video. We can use this approach to make anything almost, from an image, from a photo. So the ability to transform text into images and to transform images into robots is important, because we are drastically reducing the amount of time and the resources needed to prototype and test new products, and this is allowing for a much faster innovation cycle. And now we are ready to even make the leap to get these machines to learn. The third aspect of physical intelligence. These machines can learn from humans how to do tasks. You can think of it as human-to-robot. In my lab, we created a kitchen environment where we instrument people with sensors, and we collect a lot of data about how people do kitchen tasks. We need physical data because videos do not capture the dynamics of the task. So we collect muscle, pose, even gaze information about how people do tasks. And then we train AI using this data to teach robots how to do the same tasks. And the end result is machines that move with grace and agility, as well as adapt and learn. Physical intelligence. We can use this approach to teach robots how to do a wide range of tasks: food preparation, cleaning and so much more. The ability to turn images and text into functional machines, coupled with using liquid networks to create powerful brains for these machines that can learn from humans, is incredibly exciting. Because this means we can make almost anything we imagine. Today's AI has a ceiling. It requires server farms. It's not sustainable. It makes inexplicable mistakes. Let's not settle for the current offering. When AI moves into the physical world, the opportunities for benefits and for breakthroughs is extraordinary. You can get personal assistants that optimize your routines and anticipate your needs, bespoke machines that help you at work and robots that delight you in your spare time. The promise of physical intelligence is to transcend our human limitations with capabilities that extend our reach, amplify our strengths and refine our precision and grant us ways to interact with the world we've only dreamed of. We are the only species so advanced, so aware, so capable of building these extraordinary tools. Yet, developing physical intelligence is teaching us that we have so much more to learn about technology and about ourselves. We need human guiding hands over AI sooner rather than later. After all, we remain responsible for this planet and everything living on it. I remain convinced that we have the power to use physical intelligence to ensure a better future for humanity and for the planet. And I'd like to invite you to help us in this quest. Some of you will help develop physical intelligence. Some of you will use it. And some of you will invent the future. Thank you.",
+    331.31,
+    771.19
+   ]
+  ],
+  "quiz": [
+   [
+    {
+     "q": "Che cosa successe al robot che doveva tagliare la torta per il professore?",
+     "o": [
+      "Tagliò perfettamente la torta",
+      "Si agitò in modo incontrollato e quasi distrusse una torta gelato dura",
+      "Si rifiutò di muoversi",
+      "Servì il caffè al posto della torta"
+     ],
+     "a": 1,
+     "why": "The robot flailed wildly and nearly destroyed the cake."
+    },
+    {
+     "q": "Che cosa intende Rus per «physical intelligence»?",
+     "o": [
+      "Robot con muscoli artificiali",
+      "Usare ciò che l'AI capisce da testi, immagini e dati online per rendere più intelligenti le macchine del mondo reale",
+      "Un nuovo tipo di sensore",
+      "Allenare le persone con l'AI"
+     ],
+     "a": 1,
+     "why": "is used to make real-world machines smarter."
+    },
+    {
+     "q": "Quanti neuroni ha il verme C. elegans che ispira il suo laboratorio?",
+     "o": [
+      "19",
+      "302",
+      "Decine di migliaia",
+      "Miliardi"
+     ],
+     "a": 1,
+     "why": "C. elegans has a happy life on only 302 neurons,"
+    },
+    {
+     "q": "Dove «guarda» l'auto a guida autonoma addestrata con l'AI tradizionale?",
+     "o": [
+      "Sulla linea di mezzeria",
+      "Sui cespugli e sugli alberi ai lati della strada",
+      "Sui semafori",
+      "Sulle altre auto"
+     ],
+     "a": 1,
+     "why": "And this car drives by looking at the bushes and the trees"
+    },
+    {
+     "q": "Quanti neuroni usa la soluzione con le liquid networks per guidare l'auto?",
+     "o": [
+      "19",
+      "302",
+      "Mille",
+      "Decine di migliaia"
+     ],
+     "a": 0,
+     "why": "which consists of only 19 neurons rather than tens of thousands."
+    }
+   ],
+   [
+    {
+     "q": "Che cosa sanno fare le liquid networks dopo l'addestramento, a differenza dell'AI tradizionale?",
+     "o": [
+      "Spegnersi da sole",
+      "Continuare ad adattarsi in base a ciò che vedono",
+      "Funzionare solo d'estate",
+      "Dimenticare tutto"
+     ],
+     "a": 1,
+     "why": "liquid networks continue to adapt after training"
+    },
+    {
+     "q": "Nel test con i droni addestrati in estate e usati in autunno, che cosa succede all'AI tradizionale?",
+     "o": [
+      "Funziona meglio di prima",
+      "Si confonde con lo sfondo e non riesce nel compito",
+      "Si scarica la batteria",
+      "Trova tutti gli oggetti"
+     ],
+     "a": 1,
+     "why": "The traditional AI solution gets confused by the background."
+    },
+    {
+     "q": "Con il comando «Make me a robot that can walk forward», che cosa genera il sistema?",
+     "o": [
+      "Solo un'immagine del robot",
+      "Il progetto completo: forma, materiali, attuatori, sensori, programma e file di fabbricazione",
+      "Un video pubblicitario",
+      "Un preventivo dei costi"
+     ],
+     "a": 1,
+     "why": "and our system generates the designs including shape, materials, actuators,"
+    },
+    {
+     "q": "Perché per insegnare ai robot i lavori in cucina servono dati fisici e non solo video?",
+     "o": [
+      "Perché i video costano troppo",
+      "Perché i video non catturano la dinamica del compito",
+      "Perché in cucina non si può filmare",
+      "Perché i robot non vedono"
+     ],
+     "a": 1,
+     "why": "because videos do not capture the dynamics of the task."
+    },
+    {
+     "q": "Che cosa serve all'AI «sooner rather than later», secondo Rus?",
+     "o": [
+      "Più data center",
+      "Mani umane che la guidino",
+      "Meno regole",
+      "Robot più grandi"
+     ],
+     "a": 1,
+     "why": "We need human guiding hands over AI sooner rather than later."
+    }
+   ]
+  ]
  }
 ];
 UNITS.push(...TED_UNITS);

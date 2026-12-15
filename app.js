@@ -160,7 +160,7 @@ const unitDone = u => u.full ? progOf(u).b>=u.full.length : unitLearned(u)===u.s
 const unitIdx = id => UNITS.findIndex(u=>u.id===id);
 const trackOf = u => u.track || "grammar";
 function prevSame(i){ for(let j=i-1;j>=0;j--) if(trackOf(UNITS[j])===trackOf(UNITS[i])) return UNITS[j]; return null; }
-const unitUnlocked = i => { if(S.settings.unlockAll) return true; const p=prevSame(i); return !p || unitDone(p); };
+const unitUnlocked = i => { if(S.settings.unlockAll || (UNITS[i]&&UNITS[i].full)) return true; const p=prevSame(i); return !p || unitDone(p); };
 const nextUnit = (tr="grammar") => UNITS.find((u,i)=>trackOf(u)===tr && unitUnlocked(i) && !unitDone(u));
 
 /* ---------------- Ripetizione dilazionata (SM-2 semplificato) ----------------
@@ -830,7 +830,7 @@ function render(){
 /* ---------------- Viste ---------------- */
 /* ----- Coach locale: consiglio del giorno calcolato sul telefono, senza sincronizzazione ----- */
 const LAB=["poco","metà","quasi tutto"];
-const curTed = () => UNITS.find(u=>u.full && unitUnlocked(unitIdx(u.id)) && !unitDone(u)) || UNITS.filter(u=>u.full).slice(-1)[0];
+const curTed = () => { const T=UNITS.filter(u=>u.full), l=T.find(u=>u.id===S.lastTed && !unitDone(u)); return l || T.slice().reverse().find(u=>!unitDone(u)) || T.slice(-1)[0]; };
 const shortName = u => u.title.split(" · ")[0];
 /* Ultimo pezzo chiuso andato male e non ancora ripassato (né saltato): va consolidato prima del nuovo. */
 function weakPiece(u){
@@ -897,7 +897,7 @@ async function copySummary(){
   if(box && box.hidden){ box.value=t; }
 }
 function vHome(){
-  const total=Object.keys(SENT).length, learned=Object.keys(S.cards).filter(id=>SENT[id]).length, due=dueIds().length, nu=nextUnit(), nd=nextUnit("ted");
+  const total=Object.keys(SENT).length, learned=Object.keys(S.cards).filter(id=>SENT[id]).length, due=dueIds().length, nu=nextUnit(), nd=curTed(), others=UNITS.filter(u=>u.full && u!==nd);
   const lv=["TED","B1","B2","C1"].map(l=>{ const us=UNITS.filter(u=>u.level===l), t=us.reduce((a,u)=>a+u.s.length,0), d=us.reduce((a,u)=>a+unitLearned(u),0);
     return `<div class="stat"><span class="lvl ${l}">${l==="TECH"?"Voci tech":l==="TED"?"TED":l}</span> <span class="small muted">${d}/${t} frasi</span><div class="bar" style="margin-top:8px"><i style="width:${t?d/t*100:0}%"></i></div></div>`; }).join("");
   $("#app").innerHTML=`
@@ -915,7 +915,7 @@ function vHome(){
     <h2 style="margin-top:0">Piano di oggi</h2>
     <ol class="steps">
       <li><b>Ripasso</b> — ${due? `${due} frasi da richiamare.` : "nessuna frase in scadenza."} ${due?`<a class="btn pri" href="#" data-act="go" data-to="review">Inizia ripasso</a>`:""}</li>
-      <li><b>Talk TED</b> — ${nd? (()=>{ const st=nd.full?tedState(nd):null; return `${esc(nd.title)} <span class="small muted">(${nd.src.wpm} parole/min)</span>${st?` · ${st.waiting?`pezzo ${st.p.b} completato oggi, il ${st.p.b+1} si apre domani`:`oggi: pezzo ${st.k+1} di ${st.N}`}`:""} <a class="btn" href="#" data-act="go" data-to="unit/${nd.id}">Apri</a>`; })() : "nessun talk nuovo: il prossimo arriva domattina."}</li>
+      <li><b>Talk TED</b> — ${nd? (()=>{ const st=nd.full?tedState(nd):null; return `${esc(nd.title)} <span class="small muted">(${nd.src.wpm} parole/min)</span>${st?` · ${st.waiting?`pezzo ${st.p.b} completato oggi, il ${st.p.b+1} si apre domani`:`oggi: pezzo ${st.k+1} di ${st.N}`}`:""} <a class="btn" href="#" data-act="go" data-to="unit/${nd.id}">Apri</a>${others.length?`<br><span class="small muted">Altri talk: ${others.map(o=>`<a href="#" data-act="go" data-to="unit/${o.id}">${esc(shortName(o))}</a>${unitDone(o)?" ✓":""}`).join(" · ")}</span>`:""}`; })() : "nessun talk nuovo: il prossimo arriva domattina."}</li>
       <li><b>Grammatica</b> — ${nu? `<span class="lvl ${nu.level}">${nu.level}</span> ${esc(nu.title)} <a class="btn ${due?"":"pri"}" href="#" data-act="go" data-to="unit/${nu.id}">Apri</a>` : "percorso completato."}</li>
     </ol>
     <p class="small muted">Ritmo consigliato: prima il ripasso, poi il pezzo del giorno del talk TED (ascolto, shadowing, grammatica, comprensione, riascolto dall'inizio), e una unità di grammatica ogni 1-2 giorni. Le tue difficoltà sono in <a href="#" data-act="go" data-to="stats">Difficoltà</a>. Non aprire unità nuove se i ripassi arretrati superano 40 frasi.</p>
@@ -1017,6 +1017,7 @@ function tedState(u){
   return { p, N, done, waiting, k: done?N-1:p.b };
 }
 function vTedUnit(u){
+  if(S.lastTed!==u.id){ S.lastTed=u.id; save(); }
   const st=tedState(u), src=u.src, k=st.k, ids=blockIds(u,k), studied=ids.every(shadowed);
   const blocks=u.full.map((b,j)=>{ const ok=j<st.p.b, now=j===st.p.b && !st.waiting && !st.done;
     return `<div class="sent row" style="justify-content:space-between"><span>${ok?"✓":now?"▶":"·"} Pezzo ${j+1} <span class="small muted">${clock(b[2])}–${clock(b[3])} · ${blockIds(u,j).length} frasi</span></span>${ok?`<span class="small muted">${(x=>x?`${x.r0!=null?["poco","metà","quasi tutto"][x.r0]+" → ":""}${["poco","metà","quasi tutto"][x.r]||""}${x.q1!=null?` · domande ${x.q0!=null?x.q0+"→":""}${x.q1}/${quizOf(u,j).length}`:""}`:"")((S.full[u.id]||{})[j])}</span>`:""}</div>`; }).join("");
