@@ -235,8 +235,24 @@ function audioCtx(fresh){
 async function readyCtx(){
   let c=audioCtx(); if(!c) return null;
   if(c.state!=="running"){ await withTimeout(c.resume().catch(()=>{}), 1500); }
-  if(c.state!=="running"){ c=audioCtx(true); await withTimeout(c.resume().catch(()=>{}), 1500); }
+  if(c.state!=="running"){ await askAudioTap(); c=actx; }
   return c;
+}
+/* Banner con pulsante: il tocco dell'utente è l'unico modo sicuro per far ripartire l'audio su iPhone. */
+let tapWait=null;
+function askAudioTap(){
+  if(tapWait) return tapWait.p;
+  let done; const p=new Promise(r=>done=r);
+  tapWait={ p, done };
+  const el=document.createElement("div"); el.id="audiotap"; el.className="audiotap";
+  el.innerHTML=`<p>iPhone ha messo in pausa l'audio.</p><button class="pri">🔊 Tocca per riprendere</button>`;
+  document.body.appendChild(el);
+  el.querySelector("button").addEventListener("click", async ()=>{
+    const c=audioCtx(); try{ await withTimeout(c.resume(), 1000); }catch(e){}
+    if(c.state!=="running"){ const c2=audioCtx(true); try{ await withTimeout(c2.resume(), 1000); }catch(e){} }
+    el.remove(); const t=tapWait; tapWait=null; DIAG.taps=(DIAG.taps||0)+1; t.done();
+  });
+  return withTimeout(p, 120000);
 }
 function getBuf(name){
   if(!bufs[name]) bufs[name]=fetch("audio/"+name+".mp3").then(r=>{ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
@@ -436,6 +452,9 @@ async function shadowLoop(it){
    - ritmo: inviluppo dell'energia della tua voce (pause, accenti, durata) confrontato con quello
      dell'audio appena ascoltato (voce originale TED o voce neurale) con allineamento DTW. */
 let micStream=null, srBroken=false, micEverOk=false;
+/* Su iPhone il riconoscimento delle parole, quando si chiude, può spegnere l'audio dell'app: lì è spento salvo scelta in Impostazioni. */
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+const wordsOn = () => S.settings.words==null ? !IS_IOS : !!S.settings.words;
 const judgeOn = () => HAS_MIC && S.settings.judge;
 let micP=null;
 let micErrorText="";
@@ -451,7 +470,7 @@ function mic(){
   if(micStream && micStream.getTracks().some(t=>t.readyState==="live")) return Promise.resolve(micStream);
   if(!micP){
     audioSession("play-and-record");
-    micP=navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true } })
+    micP=navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false } })
       .then(s=>{ micStream=s; micP=null; micBadge(); return s; })
       .catch(e=>{ micP=null; audioSession("playback"); throw e; });
   }
@@ -459,7 +478,7 @@ function mic(){
 }
 /* Su iPhone, con il microfono aperto, l'audio dell'app viene abbassato molto («perde la voce»).
    Tra una ripetizione e l'altra il microfono si chiude e si riapre al giro dopo (il permesso resta). */
-let MIC_PAUSE=true;
+let MIC_PAUSE=false;
 function pauseMic(){ if(micStream){ micStream.getTracks().forEach(t=>t.stop()); micStream=null; } audioSession("playback"); micBadge(); }
 function releaseMic(){ if(micStream){ micStream.getTracks().forEach(t=>t.stop()); micStream=null; audioSession("playback"); } micBadge(); }
 /* Contesto audio dedicato alla misura del microfono. Su iPhone va creato e avviato dentro il tocco
@@ -493,7 +512,7 @@ async function startCapture(){
     mr=type?new MediaRecorder(stream,{ mimeType:type }):new MediaRecorder(stream); mr.ondataavailable=e=>{ if(e.data && e.data.size) chunks.push(e.data); }; mr.start(); } }catch(e){ mr=null; }
   DIAG.last={ ctx:c.state, rate:c.sampleRate, track:(stream.getAudioTracks()[0]||{}).readyState, muted:(stream.getAudioTracks()[0]||{}).muted, sr:!!(SR&&!srBroken), rec:!!mr };
   let words=null, r=null, srErr=null;
-  if(SR && !srBroken){
+  if(SR && !srBroken && wordsOn()){
     try{ r=new SR(); r.lang="en-US"; r.continuous=true; r.interimResults=false; r.maxAlternatives=3;
       const got=[]; r.onresult=e=>{ for(let i=e.resultIndex;i<e.results.length;i++) got.push([...e.results[i]].map(a=>a.transcript)); words=got; };
       r.onerror=e=>{ srErr=e.error; if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture") srBroken=true; };
@@ -1552,6 +1571,7 @@ function vSettings(){
     </div>
     <label><input type="checkbox" id="s-blind" ${st.blindLast?"checked":""}> Ultimo giro senza testo</label>
     ${HAS_MIC?`<label><input type="checkbox" id="s-judge" ${st.judge?"checked":""}> Voto automatico della mia voce durante lo shadowing (nessuna registrazione salvata)</label>
+    ${SR?`<label><input type="checkbox" id="s-words" ${wordsOn()?"checked":""}> Riconosci anche le parole che dico${IS_IOS?" (su iPhone può interrompere l'audio dell'app: se succede, lascialo spento)":""}</label>`:""}
     <div class="row" style="margin:6px 0"><button data-act="mictest">🎙 Prova il microfono</button></div><div id="mictest-out" class="small"></div>`:`<p class="small muted">Il voto della voce funziona nella versione sul telefono (GitHub Pages), non dentro claude.ai.</p>`}
     ${HAS_YT?`<label><input type="checkbox" id="s-orig" ${st.original?"checked":""}> Voci tech: usa l'audio originale di YouTube (altrimenti voce sintetica americana)</label>`:""}
     <label><input type="checkbox" id="s-unlock" ${st.unlockAll?"checked":""}> Sblocca tutte le unità (sconsigliato)</label>
@@ -1584,7 +1604,7 @@ function vSettings(){
 }
 function saveSettings(){ const st0=S.settings;
   Object.assign(S.settings,{ neural: $("#s-neural") ? $("#s-neural").checked : st0.neural, voice:$("#s-voice").value, rate:+$("#s-rate").value, reps:Math.min(8,Math.max(1,+$("#s-reps").value||3)),
-    gap:Math.min(3,Math.max(0.5,+$("#s-gap").value||1.3)), blindLast:$("#s-blind").checked, judge: $("#s-judge") ? $("#s-judge").checked : st0.judge, original: $("#s-orig") ? $("#s-orig").checked : st0.original, unlockAll:$("#s-unlock").checked });
+    gap:Math.min(3,Math.max(0.5,+$("#s-gap").value||1.3)), blindLast:$("#s-blind").checked, judge: $("#s-judge") ? $("#s-judge").checked : st0.judge, words: $("#s-words") ? $("#s-words").checked : st0.words, original: $("#s-orig") ? $("#s-orig").checked : st0.original, unlockAll:$("#s-unlock").checked });
   save(); toast("Impostazioni salvate.");
 }
 async function download(name, text, type){
