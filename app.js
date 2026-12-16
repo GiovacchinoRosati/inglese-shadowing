@@ -832,6 +832,12 @@ function render(){
 const LAB=["poco","metà","quasi tutto"];
 const curTed = () => { const T=UNITS.filter(u=>u.full), l=T.find(u=>u.id===S.lastTed && !unitDone(u)); return l || T.slice().reverse().find(u=>!unitDone(u)) || T.slice(-1)[0]; };
 const shortName = u => u.title.split(" · ")[0];
+function tedList(){
+  const T=UNITS.filter(u=>u.full), open=T.filter(u=>!unitDone(u)).reverse(), done=T.filter(unitDone);
+  if(!open.length) return " — tutti completati: il prossimo arriva domattina.";
+  return `<div style="margin-top:6px">${open.map(u=>{ const st=tedState(u), fresh=!progOf(u).b && !(S.full[u.id]||{})[0];
+    return `<div class="sent row" style="justify-content:space-between;gap:8px"><span>${fresh?'<b class="tag">Nuovo</b> ':''}${esc(u.title)} <span class="small muted">· ${u.src.wpm} parole/min · pezzo ${st.k+1} di ${st.N}</span></span><a class="btn ${u===curTed()?"pri":""}" href="#" data-act="go" data-to="unit/${u.id}">Apri</a></div>`; }).join("")}${done.length?`<p class="small muted" style="margin:.3em 0 0">Completati: ${done.map(o=>`<a href="#" data-act="go" data-to="unit/${o.id}">${esc(shortName(o))}</a>`).join(" · ")}</p>`:""}</div>`;
+}
 /* Ultimo pezzo chiuso andato male e non ancora ripassato (né saltato): va consolidato prima del nuovo. */
 function weakPiece(u){
   if(!u || !u.full) return null;
@@ -915,7 +921,7 @@ function vHome(){
     <h2 style="margin-top:0">Piano di oggi</h2>
     <ol class="steps">
       <li><b>Ripasso</b> — ${due? `${due} frasi da richiamare.` : "nessuna frase in scadenza."} ${due?`<a class="btn pri" href="#" data-act="go" data-to="review">Inizia ripasso</a>`:""}</li>
-      <li><b>Talk TED</b> — ${nd? (()=>{ const st=nd.full?tedState(nd):null; return `${esc(nd.title)} <span class="small muted">(${nd.src.wpm} parole/min)</span>${st?` · ${st.waiting?`pezzo ${st.p.b} completato oggi, il ${st.p.b+1} si apre domani`:`oggi: pezzo ${st.k+1} di ${st.N}`}`:""} <a class="btn" href="#" data-act="go" data-to="unit/${nd.id}">Apri</a>${others.length?`<br><span class="small muted">Altri talk: ${others.map(o=>`<a href="#" data-act="go" data-to="unit/${o.id}">${esc(shortName(o))}</a>${unitDone(o)?" ✓":""}`).join(" · ")}</span>`:""}`; })() : "nessun talk nuovo: il prossimo arriva domattina."}</li>
+      <li><b>Talk TED</b> <span class="small muted">(scegli tu quale)</span>${tedList()}</li>
       <li><b>Grammatica</b> — ${nu? `<span class="lvl ${nu.level}">${nu.level}</span> ${esc(nu.title)} <a class="btn ${due?"":"pri"}" href="#" data-act="go" data-to="unit/${nu.id}">Apri</a>` : "percorso completato."}</li>
     </ol>
     <p class="small muted">Ritmo consigliato: prima il ripasso, poi il pezzo del giorno del talk TED (ascolto, shadowing, grammatica, comprensione, riascolto dall'inizio), e una unità di grammatica ogni 1-2 giorni. Le tue difficoltà sono in <a href="#" data-act="go" data-to="stats">Difficoltà</a>. Non aprire unità nuove se i ripassi arretrati superano 40 frasi.</p>
@@ -1013,7 +1019,7 @@ function pieceOf(u,t){ let j=0; for(let i=0;i<u.full.length;i++) if(u.full[i][2]
 function blockIds(u,k){ return u.s.map((x,i)=>[`${u.id}-${i+1}`, (x[3]||{}).ot ?? (x[3]||{}).t]).filter(([,t])=>t!=null && pieceOf(u,t)===k).sort((a,b)=>a[1]-b[1]).map(([id])=>id); }
 function tedState(u){
   const p=progOf(u), N=u.full.length, today=dayKey();
-  const done=p.b>=N, waiting=!done && p.b>0 && p.day===today && p.force!==today;
+  const done=p.b>=N, waiting=false;
   return { p, N, done, waiting, k: done?N-1:p.b };
 }
 function vTedUnit(u){
@@ -1025,7 +1031,6 @@ function vTedUnit(u){
   if(st.done) today=`<div class="card daily"><b>Discorso completato.</b> <p class="small muted" style="margin:.3em 0 .6em">Riascoltalo intero ogni tanto: è il miglior test di comprensione.</p><a class="btn pri" href="#" data-act="go" data-to="cum/${u.id}@${st.N-1}">🎧 Ascolta tutto il discorso</a></div>`;
   else if(st.waiting) today=`<div class="card daily"><b>Oggi hai completato il pezzo ${st.p.b}.</b> Il pezzo ${st.p.b+1} si apre domani.
       <div class="row" style="margin-top:8px"><a class="btn" href="#" data-act="go" data-to="cum/${u.id}@${st.p.b-1}">🎧 Riascolta dall'inizio</a><button class="mini" data-act="tedforce" data-u="${u.id}">Vai avanti oggi</button></div></div>`;
-  else if(weakPiece(u)) today=coachCard();
   else { const f=(S.full[u.id]||{})[k]||{}, s1=f.r0!=null, sg=f.gram!=null, s3=f.cloze!=null, next = !s1?1 : !studied?2 : !sg?3 : !s3?4 : 5;
     const step=(n,done,html)=>`<li class="${done?"stepdone":n===next?"stepnow":""}">${done?"✓ ":""}${html}</li>`;
     today=`<div class="card daily"><div class="tag">Oggi</div><b>Pezzo ${k+1} di ${st.N}</b> <span class="small muted">(${clock(u.full[k][2])}–${clock(u.full[k][3])}, ${Math.round((u.full[k][3]-u.full[k][2])/60*10)/10} min)</span>
@@ -1036,7 +1041,7 @@ function vTedUnit(u){
       ${step(4,s3,`<a class="btn ${next===4?"pri":""}" href="#" data-act="go" data-to="cloze/${u.id}">✍ Comprensione: completa le parole che senti</a>${s3?` <span class="small muted">${f.cloze}%</span>`:""}`)}
       ${step(5,false,`<a class="btn ${next===5?"pri":""}" href="#" data-act="cumgo" data-u="${u.id}">🎧 Riascolta tutto dall'inizio fino a ${clock(u.full[k][3])}</a> <span class="small muted">poi di nuovo le domande, con le correzioni</span>`)}
       </ol>
-      <p class="small muted" style="margin:0">Primo ascolto e domande per misurare quanto capisci oggi, poi il lavoro sulle frasi, poi il riascolto e le stesse domande: alla fine vedi la differenza.</p></div>`; }
+      <p class="small muted" style="margin:0">Primo ascolto e domande per misurare quanto capisci oggi, poi il lavoro sulle frasi, poi il riascolto e le stesse domande: alla fine vedi la differenza.</p></div>`;  if(weakPiece(u)) today=coachCard()+today; }
   $("#app").innerHTML=`
   <p class="small"><a href="#" data-act="go" data-to="path">← Percorso</a></p>
   <h1>${esc(u.title)}</h1>
