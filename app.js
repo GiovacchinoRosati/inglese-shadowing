@@ -243,6 +243,7 @@ async function readyCtx(){
 let tapWait=null;
 function askAudioTap(){
   if(tapWait) return tapWait.p;
+  if(IS_IOS && srAt && Date.now()-srAt<30000 && !srBroken){ srBroken=true; toast("Riconoscimento parole spento per oggi: su questo iPhone interrompeva l'audio. Il voto usa il ritmo."); }
   let done; const p=new Promise(r=>done=r);
   tapWait={ p, done };
   const el=document.createElement("div"); el.id="audiotap"; el.className="audiotap";
@@ -399,7 +400,7 @@ function setBlind(on){ const e=$("#en-text"); if(e) e.classList.toggle("blind", 
 
 /* Mostra solo le parole chiave (nomi, verbi, aggettivi): le parole grammaticali brevi diventano «·». */
 function keywordsHTML(en){ return en.split(/\s+/).map(w=>{ const c=w.toLowerCase().replace(/[^a-z']/g,"").replace(/'/g,""); return /\d/.test(w) ? esc(w) : (FUNC.has(c) || c.length<3) ? `<span class="kwh">·</span>` : esc(w); }).join(" "); }
-async function oneRound(it, my, rate, label, mode){
+async function oneRound(it, my, rate, label, mode, last){
   const e=$("#en-text");
   if(e){ if(mode==="kw"){ e.dataset.full=e.dataset.full||e.innerHTML; e.innerHTML=keywordsHTML(it.en); e.classList.remove("blind"); e.classList.add("kw"); }
          else { if(e.dataset.full){ e.innerHTML=e.dataset.full; delete e.dataset.full; } e.classList.remove("kw"); setBlind(mode==="blind"); } }
@@ -411,7 +412,7 @@ async function oneRound(it, my, rate, label, mode){
   const gap = Math.round(Math.max(d,1200)*S.settings.gap)+400;
   const ref=lastRef, refDur=d/1000;
   beep(); await sleep(180);
-  const cap = judgeOn() ? await startCapture() : null;
+  const cap = judgeOn() ? await startCapture(srForRound(last)) : null;
   setPhase("Ripeti la frase ad alta voce, stessa intonazione e ritmo", gap);
   setTurn("speak", cap ? "PARLA ORA — ti sto ascoltando" : "PARLA ORA", gap);
   await sleep(gap);
@@ -429,14 +430,14 @@ async function shadowLoop(it){
     if(my!==runId) return;
     const rate = n===1 ? base : Math.max(0.6, base-0.15 + 0.3*k/(n-1));
     const blind = S.settings.blindLast && n>1 && k===n-1;
-    const r=await oneRound(it, my, rate, `Giro ${k+1} di ${n} · velocità ${rate.toFixed(2)}${blind?" · senza testo":""}`, blind?"blind":"text");
+    const r=await oneRound(it, my, rate, `Giro ${k+1} di ${n} · velocità ${rate.toFixed(2)}${blind?" · senza testo":""}`, blind?"blind":"text", k===n-1);
     if(r.stop){ keepAwake(false); setBlind(false); return; }
     if(r.v){ showVote(it, k+1, r.v); lastVote=r.v; }
   }
   // 4° giro adattivo: frase lunga e terzo giro (senza testo) andato male → si riprova con le sole parole chiave
   const long = it.en.split(/\s+/).length>=12;
   if(my===runId && judgeOn() && long && lastVote && (lastVote.silent || lastVote.vote<65)){
-    const r=await oneRound(it, my, Math.max(0.85,+S.settings.rate), `Giro in più: solo le parole chiave (la frase è lunga)`, "kw");
+    const r=await oneRound(it, my, Math.max(0.85,+S.settings.rate), `Giro in più: solo le parole chiave (la frase è lunga)`, "kw", true);
     if(r.stop){ keepAwake(false); return; }
     if(r.v) showVote(it, n+1, r.v, "parole chiave");
   }
@@ -455,7 +456,11 @@ async function shadowLoop(it){
 let micStream=null, srBroken=false, micEverOk=false;
 /* Su iPhone il riconoscimento delle parole, quando si chiude, può spegnere l'audio dell'app: lì è spento salvo scelta in Impostazioni. */
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
-const wordsOn = () => S.settings.words==null ? !IS_IOS : !!S.settings.words;
+const wordsOn = () => S.settings.words!==false;
+/* Su iPhone il riconoscimento delle parole gira solo nell'ultimo giro di ogni frase (meno rischi per l'audio);
+   altrove in ogni giro. Se dopo un giro con il riconoscimento iPhone mette in pausa l'audio, si spegne per la sessione. */
+const srForRound = last => SR && !srBroken && wordsOn() && (!IS_IOS || last || S.settings.words===true);
+let srAt=0, srNoted=false;
 const judgeOn = () => HAS_MIC && S.settings.judge;
 let micP=null;
 let micErrorText="";
@@ -495,7 +500,7 @@ function captureCtx(fresh){
   if(capCtx.state==="suspended") capCtx.resume().catch(()=>{});
   return capCtx;
 }
-async function startCapture(){
+async function startCapture(useSR){
   let stream;
   try{ stream=await withTimeout(mic(), 6000, null); if(!stream) throw { name:"Timeout" }; }
   catch(e){
@@ -513,15 +518,15 @@ async function startCapture(){
     mr=type?new MediaRecorder(stream,{ mimeType:type }):new MediaRecorder(stream); mr.ondataavailable=e=>{ if(e.data && e.data.size) chunks.push(e.data); }; mr.start(); } }catch(e){ mr=null; }
   DIAG.last={ ctx:c.state, rate:c.sampleRate, track:(stream.getAudioTracks()[0]||{}).readyState, muted:(stream.getAudioTracks()[0]||{}).muted, sr:!!(SR&&!srBroken), rec:!!mr };
   let words=null, r=null, srErr=null;
-  if(SR && !srBroken && wordsOn()){
+  if(useSR && SR && !srBroken){
     try{ r=new SR(); r.lang="en-US"; r.continuous=true; r.interimResults=false; r.maxAlternatives=3;
       const got=[]; r.onresult=e=>{ for(let i=e.resultIndex;i<e.results.length;i++) got.push([...e.results[i]].map(a=>a.transcript)); words=got; };
-      r.onerror=e=>{ srErr=e.error; if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture") srBroken=true; };
+      r.onerror=e=>{ srErr=e.error; if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture"){ srBroken=true; if(!srNoted){ srNoted=true; showVoteNote(e.error==="audio-capture"?"Riconoscimento parole spento: il microfono è occupato. Il voto usa il ritmo.":"Riconoscimento parole non consentito. Per attivarlo: Impostazioni → «🎙 Prova il microfono» e consenti il riconoscimento vocale."); } } };
       r.start(); }catch(e){ srBroken=true; r=null; }
   }
   return { stop: async()=>{
     clearInterval(h); setLevel(0); try{ srcN.disconnect(); }catch(e){}
-    if(r){ try{ r.stop(); }catch(e){} await sleep(900); }
+    if(r){ try{ r.stop(); }catch(e){} await sleep(900); srAt=Date.now(); }
     const said = words ? words.map(alts=>alts[0]).join(" ") : null;
     let mx = env.length ? Math.max(...env) : 0, src="live";
     if(mr){ try{ await new Promise(ok=>{ mr.onstop=ok; mr.stop(); setTimeout(ok,1500); }); }catch(e){} }
@@ -542,7 +547,7 @@ function showVoteNote(t){ const box=$("#votes"); if(box) box.insertAdjacentHTML(
 async function micTest(){
   const out=$("#mictest-out"); if(!out) return;
   captureCtx(); out.innerHTML="Parla in inglese per 4 secondi: «I am testing the microphone»…";
-  const cap=await startCapture(); if(!cap){ out.innerHTML=`<b>Microfono non disponibile.</b> ${esc(micErrorText||"")}`; return; }
+  srBroken=false; const cap=await startCapture(!!SR && wordsOn()); if(!cap){ out.innerHTML=`<b>Microfono non disponibile.</b> ${esc(micErrorText||"")}`; return; }
   await sleep(4000); const res=await cap.stop(); releaseMic();
   const mx=res.env.length?Math.max(...res.env):0;
   const mx2=(DIAG.last&&DIAG.last.max)||mx;
@@ -621,7 +626,7 @@ function showVote(it, rep, v, tag){
   const colored = v.wl ? `<p class="words vw">${v.wl.map((w,i)=>`<span class="${ok.has(i)?"ok":"miss"}">${esc(w)}</span>`).join(" ")}</p>` : "";
   const tips=voiceTips(v);
   box.insertAdjacentHTML("beforeend", `<div class="vote"><b class="${cls}">${v.vote}</b><span class="small">Giro ${rep}${tag?` (${tag})`:""} · ${v.words!=null?`parole ${v.words}%`:""}${v.words!=null&&v.rhythm!=null?" · ":""}${v.rhythm!=null?`ritmo ${v.rhythm}%`:""}</span>
-    ${colored}${v.wl?`<div class="small muted">Verde: detta bene · rosso: non riconosciuta.</div>`:`<div class="small muted">Su questo telefono il riconoscimento delle parole non è disponibile: il voto misura solo durata, pause e accenti.</div>`}
+    ${colored}${v.wl?`<div class="small muted">Verde: detta bene · rosso: non riconosciuta.</div>`:`<div class="small muted">${SR && wordsOn() && !srBroken && IS_IOS ? "Su iPhone le parole si controllano nell'ultimo giro: questo voto misura durata, pause e accenti." : SR && !wordsOn() ? "Riconoscimento parole spento (Impostazioni): il voto misura solo durata, pause e accenti." : srBroken ? "Riconoscimento parole spento per oggi: il voto misura solo durata, pause e accenti." : "Su questo telefono il riconoscimento delle parole non è disponibile: il voto misura solo durata, pause e accenti."}</div>`}
     ${tips.length?`<ul class="tips small">${tips.map(x=>`<li>${x}</li>`).join("")}</ul>`:""}
     ${v.said?`<div class="small muted">Ho capito: “${esc(v.said)}”</div>`:""}</div>`);
   const r=S.voice[it.id]||(S.voice[it.id]={ n:0, best:0 });
@@ -1633,7 +1638,7 @@ function vSettings(){
     </div>
     <label><input type="checkbox" id="s-blind" ${st.blindLast?"checked":""}> Ultimo giro senza testo</label>
     ${HAS_MIC?`<label><input type="checkbox" id="s-judge" ${st.judge?"checked":""}> Voto automatico della mia voce durante lo shadowing (nessuna registrazione salvata)</label>
-    ${SR?`<label><input type="checkbox" id="s-words" ${wordsOn()?"checked":""}> Riconosci anche le parole che dico${IS_IOS?" (su iPhone può interrompere l'audio dell'app: se succede, lascialo spento)":""}</label>`:""}
+    ${SR?`<label><input type="checkbox" id="s-words" ${wordsOn()?"checked":""}> Riconosci anche le parole che dico${IS_IOS?" (su iPhone nell'ultimo giro di ogni frase; se interrompe l'audio si spegne da solo)":""}</label>`:""}
     <div class="row" style="margin:6px 0"><button data-act="mictest">🎙 Prova il microfono</button></div><div id="mictest-out" class="small"></div>`:`<p class="small muted">Il voto della voce funziona nella versione sul telefono (GitHub Pages), non dentro claude.ai.</p>`}
     ${HAS_YT?`<label><input type="checkbox" id="s-orig" ${st.original?"checked":""}> Voci tech: usa l'audio originale di YouTube (altrimenti voce sintetica americana)</label>`:""}
     <label><input type="checkbox" id="s-unlock" ${st.unlockAll?"checked":""}> Sblocca tutte le unità (sconsigliato)</label>
@@ -1666,7 +1671,7 @@ function vSettings(){
 }
 function saveSettings(){ const st0=S.settings;
   Object.assign(S.settings,{ neural: $("#s-neural") ? $("#s-neural").checked : st0.neural, voice:$("#s-voice").value, rate:+$("#s-rate").value, reps:Math.min(8,Math.max(1,+$("#s-reps").value||3)),
-    gap:Math.min(3,Math.max(0.5,+$("#s-gap").value||1.3)), blindLast:$("#s-blind").checked, judge: $("#s-judge") ? $("#s-judge").checked : st0.judge, words: $("#s-words") ? $("#s-words").checked : st0.words, original: $("#s-orig") ? $("#s-orig").checked : st0.original, unlockAll:$("#s-unlock").checked });
+    gap:Math.min(3,Math.max(0.5,+$("#s-gap").value||1.3)), blindLast:$("#s-blind").checked, judge: $("#s-judge") ? $("#s-judge").checked : st0.judge, words: $("#s-words") ? ($("#s-words").checked ? (st0.words===true?true:null) : false) : st0.words, original: $("#s-orig") ? $("#s-orig").checked : st0.original, unlockAll:$("#s-unlock").checked });
   save(); toast("Impostazioni salvate.");
 }
 async function download(name, text, type){
