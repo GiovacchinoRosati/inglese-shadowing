@@ -13,7 +13,7 @@ function micNote(){
 const HAS_YT = false; // niente YouTube: pubblicità e minuti non sincronizzabili. Audio originale solo da TED (file ufficiali).
 /* ---------------- Stato e persistenza ---------------- */
 const LS_KEY = "shadowing-en-v1";
-const DEFAULTS = { cards:{}, yt:[], days:{}, dict:{}, comp:{}, miss:{}, ev:{}, full:{}, prog:{}, voice:{}, vhist:{},
+const DEFAULTS = { cards:{}, wcards:{}, yt:[], days:{}, dict:{}, comp:{}, miss:{}, ev:{}, full:{}, prog:{}, voice:{}, vhist:{},
   settings:{ voice:"", neural:true, original:true, judge:true, rate:0.9, reps:3, gap:1.3, blindLast:true, unlockAll:false, remindTime:"19:00" } };
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function load(){
@@ -85,6 +85,7 @@ function mergeState(a,b){
   const newer=(x,y,f)=>{ const r={...(x||{})}; for(const [k,v] of Object.entries(y||{})){ if(!(k in r) || (f(v)>f(r[k]))) r[k]=v; } return r; };
   o.days=maxMap(a.days,b.days); o.miss=maxMap(a.miss,b.miss);
   o.cards=newer(a.cards,b.cards,c=>(c&&(c.last||c.learned))||0);
+  o.wcards=newer(a.wcards,b.wcards,c=>(c&&(c.last||c.learned))||0);
   o.dict=newer(a.dict,b.dict,d=>(d&&d.n)||0); o.voice=newer(a.voice,b.voice,v=>(v&&v.n)||0);
   o.comp={...(b.comp||{}),...(a.comp||{})};
   o.ev=newer(a.ev,b.ev,e=>Object.values(e||{}).reduce((s,x)=>s+(typeof x==="number"?x:0),0));
@@ -814,20 +815,69 @@ let NAV={ v:"home", arg:null };
 const parts = () => [NAV.v, NAV.arg];
 const view = () => NAV.v;
 function go(to){ const i=to.indexOf("/"); NAV = i<0 ? { v:to, arg:null } : { v:to.slice(0,i), arg:to.slice(i+1) }; render(); }
-const inSession = () => (NAV.v==="learn" && L) || (NAV.v==="review" && R && R.done>0);
+const inSession = () => (NAV.v==="learn" && L) || ((NAV.v==="review"||NAV.v==="keepgo") && R && R.done>0);
 let L=null, R=null; // sessioni: apprendimento e ripasso
 function render(){
-  stopAll(); if(!(NAV.v==="learn" || NAV.v==="review")) releaseMic();
+  stopAll(); if(!(NAV.v==="learn" || NAV.v==="review" || NAV.v==="keepgo")) releaseMic();
   const [v,arg]=parts();
   const sy=document.getElementById("sync"); if(sy) sy.textContent=SYNC.status;
-  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on", a.dataset.v===v || (v==="unit"||v==="learn") && a.dataset.v==="path"));
+  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on", a.dataset.v===v || (v==="keepgo"||v==="words") && a.dataset.v==="keep" || (v==="unit"||v==="learn") && a.dataset.v==="path"));
   const n=dueIds().length; $("#due-badge").textContent = n||"";
-  const views={ relisten:()=>{ $("#app").innerHTML=`<p class="small"><a href="#" data-act="go" data-to="review">← Ripasso</a></p>${relistenHTML()||"<p class='muted'>Nessun pezzo completato ancora.</p>"}`; }, quiz:vQuiz, gram:vGram, first:vFirst, cloze:vCloze, cum:vCum, full:vFull, stats:vStats, home:vHome, path:vPath, unit:vUnit, learn:vLearnStart, review:vReviewStart, yt:vYT, settings:vSettings };
+  const views={ relisten:()=>{ $("#app").innerHTML=`<p class="small"><a href="#" data-act="go" data-to="review">← Ripasso</a></p>${relistenHTML()||"<p class='muted'>Nessun pezzo completato ancora.</p>"}`; }, quiz:vQuiz, gram:vGram, first:vFirst, cloze:vCloze, cum:vCum, full:vFull, stats:vStats, home:vHome, path:vPath, unit:vUnit, learn:vLearnStart, review:vReviewStart, keep:vKeep, keepgo:vKeepGo, words:vWordsGo, yt:vYT, settings:vSettings };
   (views[v]||vHome)(arg);
   window.scrollTo(0,0);
 }
 
 /* ---------------- Viste ---------------- */
+/* ----- Da ricordare: frasi chiave dei talk e parole importanti, con ripasso a intervalli ----- */
+const KEEP_N=8;
+const keepSents = () => UNITS.filter(u=>u.full).flatMap(u=>u.s.map((x,i)=>[`${u.id}-${i+1}`,x]).filter(([id,x])=>x[3]&&x[3].key&&SENT[id]).map(([id])=>id));
+const WLIST = () => (typeof WORDS!=="undefined"?WORDS:[]).filter(w=>UNITS.some(u=>u.id===w.u));
+function wordEx(w){ const u=UNITS.find(u=>u.id===w.u); if(!u) return null; const re=new RegExp(`\\b${w.w}\\b`,"i"); const i=u.s.findIndex(x=>re.test(x[0])); return i<0?null:SENT[`${u.id}-${i+1}`]; }
+function keepQueue(ids, cards){ const end=addDays(1), due=ids.filter(id=>cards[id]&&cards[id].due<end).sort((a,b)=>cards[a].due-cards[b].due), fresh=ids.filter(id=>!cards[id]);
+  return [...due, ...fresh.slice(0, Math.max(0, KEEP_N-due.length))].slice(0, Math.max(KEEP_N, due.length)); }
+function keepPlan(){ const sids=keepSents(), wids=WLIST().map(w=>w.w), sc=S.cards, wc=S.wcards||{}, end=addDays(1);
+  return { sids, wids, sKnown:sids.filter(id=>sc[id]).length, wKnown:wids.filter(id=>wc[id]).length,
+    sDue:sids.filter(id=>sc[id]&&sc[id].due<end).length, wDue:wids.filter(id=>wc[id]&&wc[id].due<end).length }; }
+function hl(text, w){ return esc(text).replace(new RegExp(`\\b(${w})\\b`,"i"),"<b class=\"hlw\">$1</b>"); }
+function vKeep(){
+  const k=keepPlan(), wc=S.wcards||{};
+  const byTalk=UNITS.filter(u=>u.full).map(u=>{ const ids=k.sids.filter(id=>id.startsWith(u.id+"-")); if(!ids.length) return "";
+    return `<h3>${esc(shortName(u))}</h3>${ids.map(id=>{ const it=SENT[id], c=S.cards[id];
+      return `<div class="sent keepr"><div>${c?"✓ ":""}<b>${esc(it.en)}</b></div><div class="small muted">🇮🇹 ${esc(it.it)}</div>${it.x&&it.x.reuse?`<div class="small">💼 <i>${esc(it.x.reuse)}</i></div>`:""}</div>`; }).join("")}`; }).join("");
+  const words=WLIST().map(w=>{ const c=wc[w.w];
+    return `<div class="sent keepr"><div>${c?"✓ ":""}<b>${esc(w.w)}</b> <span class="small muted">— ${esc(w.it)}</span> <button class="mini" data-act="sayw" data-w="${esc(w.w)}">🔊</button></div><div class="small">💼 <i>${esc(w.use)}</i></div></div>`; }).join("");
+  $("#app").innerHTML=`<h1>⭐ Da ricordare</h1>
+  <p class="muted">Le frasi più forti dei talk e le parole che contano, da riusare ogni giorno al lavoro. Ripasso a intervalli: ogni giorno ${KEEP_N} nuove più quelle in scadenza.</p>
+  <div class="card daily"><div class="row" style="justify-content:space-between;gap:10px">
+    <div><b>Frasi</b> <span class="small muted">${k.sKnown}/${k.sids.length} imparate${k.sDue?` · ${k.sDue} da ripassare oggi`:""}</span><br><span class="small muted">Vedi l'italiano, la dici in inglese, poi la ascolti con la voce originale e fai lo shadowing con il voto.</span></div>
+    <a class="btn pri" href="#" data-act="go" data-to="keepgo">🔁 Ripassa le frasi</a></div>
+  <div class="row" style="justify-content:space-between;gap:10px;margin-top:10px">
+    <div><b>Parole</b> <span class="small muted">${k.wKnown}/${k.wids.length} imparate${k.wDue?` · ${k.wDue} da ripassare oggi`:""}</span><br><span class="small muted">Vedi il significato, dici la parola, poi la senti dentro la frase del talk e in un esempio di lavoro.</span></div>
+    <a class="btn pri" href="#" data-act="go" data-to="words">🔤 Ripassa le parole</a></div></div>
+  <h2>Le frasi</h2><div class="card">${byTalk}</div>
+  <h2>Le parole</h2><div class="card">${words}</div>`;
+}
+function vKeepGo(){ R={ q:keepQueue(keepSents(), S.cards), idx:0, shown:false, done:0, keep:true }; renderReview(); }
+let W=null;
+function vWordsGo(){ W={ q:keepQueue(WLIST().map(w=>w.w), S.wcards||(S.wcards={})), idx:0, shown:false, done:0 }; renderWord(); }
+function renderWord(){
+  stopAll();
+  if(W.idx>=W.q.length){ $("#app").innerHTML=`<div class="card"><h1>${W.done?"Parole ripassate":"Nessuna parola in scadenza"}</h1><p>${W.done?`${W.done} parole fatte. Prova a usarne due oggi in una mail o in riunione.`:"Torna domani."}</p><div class="row"><a class="btn pri" href="#" data-act="go" data-to="keep">⭐ Torna a Da ricordare</a></div></div>`; return; }
+  const w=WLIST().find(x=>x.w===W.q[W.idx]), ex=wordEx(w), c=S.wcards[w.w];
+  const grades=[["Di nuovo","1 g",1],["Difficile",fmtDays(schedule(c||newCard(),2).interval),2],["Bene",fmtDays(schedule(c||newCard(),3).interval),3],["Facile",fmtDays(schedule(c||newCard(),4).interval),4]];
+  $("#app").innerHTML=`<p class="small"><a href="#" data-act="go" data-to="keep">← Esci</a> · 🔤 Parole · ${W.idx+1}/${W.q.length}</p>
+  <div class="card"><div class="tag">${esc(shortName(UNITS.find(u=>u.id===w.u)))}</div>
+    <div class="it-big">🇮🇹 ${esc(w.it)}</div>
+    ${W.shown?`<div class="big">${esc(w.w)} <button class="mini" data-act="sayw" data-w="${esc(w.w)}">🔊</button></div>
+      ${ex?`<div class="note"><b>Nel talk:</b> ${hl(ex.en,w.w)}<br><span class="small muted">🇮🇹 ${esc(ex.it)}</span><br><button class="mini" data-act="sayex">▶ Ascolta la frase</button></div>`:""}
+      <div class="note"><b>Al lavoro:</b> ${hl(w.use,w.w)} <button class="mini" data-act="sayuse">▶</button></div>
+      <h3>Ti è venuta la parola prima di vederla?</h3>
+      <div class="grades">${grades.map(g=>`<button class="g${g[2]}" data-act="wgrade" data-g="${g[2]}">${g[0]}<small>${g[1]}</small></button>`).join("")}</div>`
+    :`<p class="muted">Di' la parola inglese ad alta voce, poi controlla.</p><button class="pri" data-act="wreveal">Mostra e ascolta</button>`}
+  </div>`;
+}
+
 /* ----- Coach locale: consiglio del giorno calcolato sul telefono, senza sincronizzazione ----- */
 const LAB=["poco","metà","quasi tutto"];
 const curTed = () => { const T=UNITS.filter(u=>u.full), l=T.find(u=>u.id===S.lastTed && !unitDone(u)); return l || T.slice().reverse().find(u=>!unitDone(u)) || T.slice(-1)[0]; };
@@ -903,7 +953,7 @@ async function copySummary(){
   if(box && box.hidden){ box.value=t; }
 }
 function vHome(){
-  const total=Object.keys(SENT).length, learned=Object.keys(S.cards).filter(id=>SENT[id]).length, due=dueIds().length, nu=nextUnit(), nd=curTed(), others=UNITS.filter(u=>u.full && u!==nd);
+  const kp=keepPlan(), total=Object.keys(SENT).length, learned=Object.keys(S.cards).filter(id=>SENT[id]).length, due=dueIds().length, nu=nextUnit(), nd=curTed(), others=UNITS.filter(u=>u.full && u!==nd);
   const lv=["TED","B1","B2","C1"].map(l=>{ const us=UNITS.filter(u=>u.level===l), t=us.reduce((a,u)=>a+u.s.length,0), d=us.reduce((a,u)=>a+unitLearned(u),0);
     return `<div class="stat"><span class="lvl ${l}">${l==="TECH"?"Voci tech":l==="TED"?"TED":l}</span> <span class="small muted">${d}/${t} frasi</span><div class="bar" style="margin-top:8px"><i style="width:${t?d/t*100:0}%"></i></div></div>`; }).join("");
   $("#app").innerHTML=`
@@ -922,6 +972,7 @@ function vHome(){
     <ol class="steps">
       <li><b>Ripasso</b> — ${due? `${due} frasi da richiamare.` : "nessuna frase in scadenza."} ${due?`<a class="btn pri" href="#" data-act="go" data-to="review">Inizia ripasso</a>`:""}</li>
       <li><b>Talk TED</b> <span class="small muted">(scegli tu quale)</span>${tedList()}</li>
+      <li><b>⭐ Da ricordare</b> — ${kp.sDue+kp.wDue?`${kp.sDue} frasi e ${kp.wDue} parole da ripassare oggi`:`${kp.sKnown}/${kp.sids.length} frasi e ${kp.wKnown}/${kp.wids.length} parole imparate`} <a class="btn" href="#" data-act="go" data-to="keep">Apri</a></li>
       <li><b>Grammatica</b> — ${nu? `<span class="lvl ${nu.level}">${nu.level}</span> ${esc(nu.title)} <a class="btn ${due?"":"pri"}" href="#" data-act="go" data-to="unit/${nu.id}">Apri</a>` : "percorso completato."}</li>
     </ol>
     <p class="small muted">Ritmo consigliato: prima il ripasso, poi il pezzo del giorno del talk TED (ascolto, shadowing, grammatica, comprensione, riascolto dall'inizio), e una unità di grammatica ogni 1-2 giorni. Le tue difficoltà sono in <a href="#" data-act="go" data-to="stats">Difficoltà</a>. Non aprire unità nuove se i ripassi arretrati superano 40 frasi.</p>
@@ -1478,13 +1529,13 @@ function renderReview(){
   if(R.idx>=R.q.length){
     $("#app").innerHTML=`<div class="card"><h1>${R.done?"Ripasso completato":"Nessun ripasso in scadenza"}</h1>
       <p>${R.done?`${R.done} richiami fatti.`:"Torna domani, oppure apri una nuova unità."}</p>
-      <div class="row">${nextUnit()?`<a class="btn pri" href="#" data-act="go" data-to="unit/${nextUnit().id}">Nuova unità</a>`:""}<a class="btn" href="#" data-act="go" data-to="home">Oggi</a></div></div>${relistenHTML()}`;
+      <div class="row">${R.keep?`<a class="btn pri" href="#" data-act="go" data-to="keep">⭐ Torna a Da ricordare</a>`:""}${!R.keep&&nextUnit()?`<a class="btn pri" href="#" data-act="go" data-to="unit/${nextUnit().id}">Nuova unità</a>`:""}<a class="btn" href="#" data-act="go" data-to="home">Oggi</a></div></div>${relistenHTML()}`;
     $("#due-badge").textContent=dueIds().length||""; return;
   }
-  const it=item(R.q[R.idx]), c=S.cards[it.id];
+  const it=item(R.q[R.idx]), c=S.cards[it.id]||newCard();
   const grades=[["Di nuovo","1 g · ricomincia",1],["Difficile",fmtDays(schedule(c,2).interval),2],["Bene",fmtDays(schedule(c,3).interval),3],["Facile",fmtDays(schedule(c,4).interval),4]];
   $("#app").innerHTML=`
-  <p class="small"><a href="#" data-act="go" data-to="home">← Esci</a> · ${R.idx+1}/${R.q.length}${UNITS.some(u=>u.full&&progOf(u).b>0)?` · <a href="#" data-act="relisten">🎧 Riascolta i talk</a>`:""}</p>
+  <p class="small"><a href="#" data-act="go" data-to="${R.keep?"keep":"home"}">← Esci</a> · ${R.keep?"⭐ Da ricordare · ":""}${R.idx+1}/${R.q.length}${UNITS.some(u=>u.full&&progOf(u).b>0)?` · <a href="#" data-act="relisten">🎧 Riascolta i talk</a>`:""}</p>
   <div class="card">
     ${itemCard(it, R.shown)}
     <div class="it-big">🇮🇹 ${esc(it.it)}</div>
@@ -1497,7 +1548,7 @@ function renderReview(){
   if((it.type==="yt" || it.tech && it.start!=null) && HAS_YT) ensurePlayer().then(p=>p.cueVideoById({ videoId:it.videoId, startSeconds:it.start })).catch(()=>{});
 }
 function grade(g){
-  const id=R.q[R.idx]; S.cards[id]=schedule(S.cards[id], g); markActivity(); save(); R.done++;
+  const id=R.q[R.idx]; S.cards[id]=schedule(S.cards[id]||newCard(), g); markActivity(); save(); R.done++;
   if(g===1) R.q.push(id); // torna in fondo alla sessione di oggi
   R.idx++; R.shown=false; renderReview();
 }
@@ -1645,7 +1696,7 @@ function armed(b,label){
   setTimeout(()=>{ if(document.body.contains(b)){ delete b.dataset.armed; b.textContent=old; b.classList.remove("on"); } },4000);
   return false;
 }
-function cur(){ return view()==="review" ? item(R.q[R.idx]) : item(L.ids[L.idx]); }
+function cur(){ return (view()==="review"||view()==="keepgo") ? item(R.q[R.idx]) : item(L.ids[L.idx]); }
 const ACTS={
   listen:()=>{ stopAll(); const my=runId; setPhase("Ascolto…"); play(cur(), +S.settings.rate, my).then(()=>{ if(my===runId) setPhase(""); }); },
   slow:()=>{ track(cur(),"slow"); stopAll(); const my=runId; setPhase("Ascolto lento…"); play(cur(), 0.7, my).then(()=>{ if(my===runId) setPhase(""); }); },
@@ -1665,6 +1716,11 @@ const ACTS={
   pron:()=>checkPron(cur()),
   prev:()=>{ if(L.idx>0){ L.idx--; renderLearn(); } },
   done:()=>learnDone(),
+  wreveal:()=>{ W.shown=true; renderWord(); speak(W.q[W.idx], 0.85, true); },
+  wgrade:b=>{ const id=W.q[W.idx]; S.wcards[id]=schedule(S.wcards[id]||newCard(), +b.dataset.g); markActivity(); save(); W.done++; W.idx++; W.shown=false; renderWord(); },
+  sayw:b=>speak(b.dataset.w, 0.85, true),
+  sayex:()=>{ const w=WLIST().find(x=>x.w===W.q[W.idx]), ex=wordEx(w); if(ex){ stopAll(); play(ex, +S.settings.rate, runId); } },
+  sayuse:()=>{ const w=WLIST().find(x=>x.w===W.q[W.idx]); speak(w.use, 0.9, true); },
   reveal:()=>{ R.shown=true; renderReview(); const my=runId; play(cur(), +S.settings.rate, my); },
   grade:b=>grade(+b.dataset.g),
   ytload:()=>ytFormLoad(), ytA:()=>ytNow("#f-start"), ytB:()=>ytNow("#f-end"), yttry:()=>ytTry(), ytsave:()=>ytSave(),
