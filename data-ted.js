@@ -1,7 +1,7 @@
 /* GENERATO da tools/build_ted.py a partire da tools/ted_spec.json: non modificare a mano. */
 "use strict";
 LEVELS.TED = "Talk TED di robotica, physical AI e intelligenza artificiale con la voce originale, in ordine di velocità reale. Un pezzo da circa 5 minuti al giorno: primo ascolto, shadowing, grammatica del testo, comprensione, poi riascolto di tutto dall'inizio.";
-const DAILY = {"date": "2026-12-19", "focus": "Sabato: buon giorno per recuperare. Apri Daniela Rus (physical AI) e completa il pezzo 1 intero, dal primo ascolto al riascolto finale con le domande.", "tip": "Durante lo shadowing guarda il voto dopo ogni ripetizione: rifai solo le frasi sotto il 60%, non tutte."};
+const DAILY = {"date": "2026-12-20", "focus": "Domenica: 15 minuti bastano per non perdere il ritmo. Apri Daniela Rus (physical AI), pezzo 1.", "tip": "Fai solo primo ascolto e 5 domande: è il test più rapido per vedere quanto capisci a 137 parole al minuto."};
 const TED_UNITS = [
  {
   "id": "ted-01",
