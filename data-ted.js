@@ -1500,7 +1500,8 @@ const TED_UNITS = [
      "why": "develop technologies that always put humans in the center"
     }
    ]
-  ]
+  ],
+  "words": []
  },
  {
   "id": "ted-02",
@@ -3219,7 +3220,8 @@ const TED_UNITS = [
      "why": "the military has been a big funder of robotics. I don't think the military is the dark side myself"
     }
    ]
-  ]
+  ],
+  "words": []
  },
  {
   "id": "ted-03",
@@ -4421,7 +4423,8 @@ const TED_UNITS = [
      "why": "It's: \"Can robots change people's empathy?\""
     }
    ]
-  ]
+  ],
+  "words": []
  },
  {
   "id": "ted-04",
@@ -5975,7 +5978,8 @@ const TED_UNITS = [
      "why": "We need human guiding hands over AI sooner rather than later."
     }
    ]
-  ]
+  ],
+  "words": []
  }
 ];
 UNITS.push(...TED_UNITS);

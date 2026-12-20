@@ -832,7 +832,11 @@ function render(){
 /* ----- Da ricordare: frasi chiave dei talk e parole importanti, con ripasso a intervalli ----- */
 const KEEP_N=8;
 const keepSents = () => UNITS.filter(u=>u.full).flatMap(u=>u.s.map((x,i)=>[`${u.id}-${i+1}`,x]).filter(([id,x])=>x[3]&&x[3].key&&SENT[id]).map(([id])=>id));
-const WLIST = () => (typeof WORDS!=="undefined"?WORDS:[]).filter(w=>UNITS.some(u=>u.id===w.u));
+const WLIST = () => { const seen=new Set(), out=[];
+  for(const w of [...(typeof WORDS!=="undefined"?WORDS:[]), ...UNITS.filter(u=>u.full).flatMap(u=>(u.words||[]).map(x=>({...x, u:u.id})))])
+    if(UNITS.some(u=>u.id===w.u) && !seen.has(w.w)){ seen.add(w.w); out.push(w); }
+  return out; };
+const blank = (text, w) => esc(text).replace(new RegExp(`\\b${w}\\b`,"i"), m=>"_".repeat(Math.max(4,m.length)));
 function wordEx(w){ const u=UNITS.find(u=>u.id===w.u); if(!u) return null; const re=new RegExp(`\\b${w.w}\\b`,"i"); const i=u.s.findIndex(x=>re.test(x[0])); return i<0?null:SENT[`${u.id}-${i+1}`]; }
 function keepQueue(ids, cards){ const end=addDays(1), due=ids.filter(id=>cards[id]&&cards[id].due<end).sort((a,b)=>cards[a].due-cards[b].due), fresh=ids.filter(id=>!cards[id]);
   return [...due, ...fresh.slice(0, Math.max(0, KEEP_N-due.length))].slice(0, Math.max(KEEP_N, due.length)); }
@@ -846,7 +850,7 @@ function vKeep(){
     return `<h3>${esc(shortName(u))}</h3>${ids.map(id=>{ const it=SENT[id], c=S.cards[id];
       return `<div class="sent keepr"><div>${c?"✓ ":""}<b>${esc(it.en)}</b></div><div class="small muted">🇮🇹 ${esc(it.it)}</div>${it.x&&it.x.reuse?`<div class="small">💼 <i>${esc(it.x.reuse)}</i></div>`:""}</div>`; }).join("")}`; }).join("");
   const words=WLIST().map(w=>{ const c=wc[w.w];
-    return `<div class="sent keepr"><div>${c?"✓ ":""}<b>${esc(w.w)}</b> <span class="small muted">— ${esc(w.it)}</span> <button class="mini" data-act="sayw" data-w="${esc(w.w)}">🔊</button></div><div class="small">💼 <i>${esc(w.use)}</i></div></div>`; }).join("");
+    return `<div class="sent keepr"><div>${c?"✓ ":""}<b>${esc(w.w)}</b> <span class="small muted">— ${w.it?esc(w.it):"dal talk, nella frase"}</span> <button class="mini" data-act="sayw" data-w="${esc(w.w)}">🔊</button></div>${w.use?`<div class="small">💼 <i>${esc(w.use)}</i></div>`:(ex=>ex?`<div class="small">🎧 <i>${hl(ex.en,w.w)}</i></div>`:"")(wordEx(w))}</div>`; }).join("");
   $("#app").innerHTML=`<h1>⭐ Da ricordare</h1>
   <p class="muted">Le frasi più forti dei talk e le parole che contano, da riusare ogni giorno al lavoro. Ripasso a intervalli: ogni giorno ${KEEP_N} nuove più quelle in scadenza.</p>
   <div class="card daily"><div class="row" style="justify-content:space-between;gap:10px">
@@ -868,13 +872,14 @@ function renderWord(){
   const grades=[["Di nuovo","1 g",1],["Difficile",fmtDays(schedule(c||newCard(),2).interval),2],["Bene",fmtDays(schedule(c||newCard(),3).interval),3],["Facile",fmtDays(schedule(c||newCard(),4).interval),4]];
   $("#app").innerHTML=`<p class="small"><a href="#" data-act="go" data-to="keep">← Esci</a> · 🔤 Parole · ${W.idx+1}/${W.q.length}</p>
   <div class="card"><div class="tag">${esc(shortName(UNITS.find(u=>u.id===w.u)))}</div>
-    <div class="it-big">🇮🇹 ${esc(w.it)}</div>
+    ${w.it?`<div class="it-big">🇮🇹 ${esc(w.it)}</div>`:""}
+    ${!W.shown && (!w.it) && ex?`<div class="big" style="font-size:1.15em">${blank(ex.en,w.w)}</div><div class="small muted">🇮🇹 ${esc(ex.it)}</div>`:""}
     ${W.shown?`<div class="big">${esc(w.w)} <button class="mini" data-act="sayw" data-w="${esc(w.w)}">🔊</button></div>
       ${ex?`<div class="note"><b>Nel talk:</b> ${hl(ex.en,w.w)}<br><span class="small muted">🇮🇹 ${esc(ex.it)}</span><br><button class="mini" data-act="sayex">▶ Ascolta la frase</button></div>`:""}
-      <div class="note"><b>Al lavoro:</b> ${hl(w.use,w.w)} <button class="mini" data-act="sayuse">▶</button></div>
+      ${w.use?`<div class="note"><b>Al lavoro:</b> ${hl(w.use,w.w)} <button class="mini" data-act="sayuse">▶</button></div>`:""}
       <h3>Ti è venuta la parola prima di vederla?</h3>
       <div class="grades">${grades.map(g=>`<button class="g${g[2]}" data-act="wgrade" data-g="${g[2]}">${g[0]}<small>${g[1]}</small></button>`).join("")}</div>`
-    :`<p class="muted">Di' la parola inglese ad alta voce, poi controlla.</p><button class="pri" data-act="wreveal">Mostra e ascolta</button>`}
+    :`<p class="muted">${w.it?"Di' la parola inglese ad alta voce, poi controlla.":"Quale parola manca? Dilla ad alta voce, poi controlla."}</p><button class="pri" data-act="wreveal">Mostra e ascolta</button>`}
   </div>`;
 }
 
