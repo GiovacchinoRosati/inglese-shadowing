@@ -1,7 +1,7 @@
 /* GENERATO da tools/build_ted.py a partire da tools/ted_spec.json: non modificare a mano. */
 "use strict";
 LEVELS.TED = "Talk TED di robotica, physical AI e intelligenza artificiale con la voce originale, in ordine di velocità reale. Un pezzo da circa 5 minuti al giorno: primo ascolto, shadowing, grammatica del testo, comprensione, poi riascolto di tutto dall'inizio.";
-const DAILY = {"date": "2026-12-25", "focus": "Buon Natale. Oggi niente programma: se ti va, 5 minuti di parole in «⭐ Da ricordare».", "tip": "Prova a dire in inglese, a voce, una frase sul tuo 2027 usando due parole ripassate (es. «We will deploy… despite the constraints…»)."};
+const DAILY = {"date": "2026-12-26", "focus": "Santo Stefano: giornata tranquilla, buona per ripartire con calma. Daniela Rus (physical AI), pezzo 1: primo ascolto e 5 domande.", "tip": "Se apri l'app su claude.ai il microfono non c'è: per lo shadowing con il voto usa la versione su iPhone (giovacchinorosati.github.io/inglese-shadowing)."};
 const TED_UNITS = [
  {
   "id": "ted-01",
