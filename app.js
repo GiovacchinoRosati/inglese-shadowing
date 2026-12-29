@@ -195,12 +195,12 @@ function pickVoice(us){ return voices.find(v=>v.voiceURI===S.settings.voice) || 
 function speak(text, rate, us){
   return new Promise(res=>{
     if(!("speechSynthesis" in window)){ toast("Sintesi vocale non disponibile in questo browser."); res(0); return; }
-    speechSynthesis.cancel();
+    const busy=speechSynthesis.speaking||speechSynthesis.pending; if(busy) speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(text), v=pickVoice(us);
     if(v){ u.voice=v; u.lang=v.lang; } else u.lang="en-GB";
     u.rate=rate; const t0=performance.now(); let done=false;
     const fin=()=>{ if(done) return; done=true; res(performance.now()-t0); };
-    u.onend=fin; u.onerror=fin; speechSynthesis.speak(u);
+    u.onend=fin; u.onerror=fin; if(busy) setTimeout(()=>speechSynthesis.speak(u),80); else speechSynthesis.speak(u);
     setTimeout(fin, 4000 + text.length*160/rate);
   });
 }
@@ -869,6 +869,8 @@ function vKeep(){
 }
 function vKeepGo(){ R={ q:keepQueue(keepSents(), S.cards), idx:0, shown:false, done:0, keep:true }; renderReview(); }
 let W=null;
+/* Parole: voce chiara pre-generata (audio/words.mp3, suona anche con l'interruttore silenzioso); sintesi del telefono solo se manca. */
+const sayWord = w => say("w:"+w, w, 1, true);
 function vWordsGo(){ W={ q:keepQueue(WLIST().map(w=>w.w), S.wcards||(S.wcards={})), idx:0, shown:false, done:0 }; renderWord(); }
 function renderWord(){
   stopAll();
@@ -1726,11 +1728,11 @@ const ACTS={
   pron:()=>checkPron(cur()),
   prev:()=>{ if(L.idx>0){ L.idx--; renderLearn(); } },
   done:()=>learnDone(),
-  wreveal:()=>{ W.shown=true; renderWord(); speak(W.q[W.idx], 0.85, true); },
+  wreveal:()=>{ W.shown=true; renderWord(); sayWord(W.q[W.idx]); },
   wgrade:b=>{ const id=W.q[W.idx]; S.wcards[id]=schedule(S.wcards[id]||newCard(), +b.dataset.g); markActivity(); save(); W.done++; W.idx++; W.shown=false; renderWord(); },
-  sayw:b=>speak(b.dataset.w, 0.85, true),
+  sayw:b=>{ stopAll(); sayWord(b.dataset.w); },
   sayex:()=>{ const w=WLIST().find(x=>x.w===W.q[W.idx]), ex=wordEx(w); if(ex){ stopAll(); play(ex, +S.settings.rate, runId); } },
-  sayuse:()=>{ const w=WLIST().find(x=>x.w===W.q[W.idx]); speak(w.use, 0.9, true); },
+  sayuse:()=>{ const w=WLIST().find(x=>x.w===W.q[W.idx]); stopAll(); say("wu:"+w.w, w.use, +S.settings.rate, true); },
   reveal:()=>{ R.shown=true; renderReview(); const my=runId; play(cur(), +S.settings.rate, my); },
   grade:b=>grade(+b.dataset.g),
   ytload:()=>ytFormLoad(), ytA:()=>ytNow("#f-start"), ytB:()=>ytNow("#f-end"), yttry:()=>ytTry(), ytsave:()=>ytSave(),
@@ -1779,7 +1781,11 @@ const ACTS={
   coachskip:b=>{ const u=UNITS[unitIdx(b.dataset.u)], f=fullOf(u.id); (f.rev||(f.rev={}))[b.dataset.k]="skip"; save(); render(); },
   drill:()=>{ const ids=aggregates().hardIds.slice(0,10); if(!ids.length) return; NAV={ v:"learn", arg:null }; L={ ids, idx:0, back:"stats", drill:true }; render(); }
 };
-document.addEventListener("click", e=>{ const b=e.target.closest("[data-act]"); if(!b||b.disabled) return; const f=ACTS[b.dataset.act]; if(f){ e.preventDefault(); f(b); } });
+/* iPhone: l'audio parte solo se il contesto è stato attivato dentro un tocco. Ogni tocco lo riattiva con un campione muto,
+   così anche il primo «Mostra e ascolta» o 🔊 di Da ricordare suona (prima il contesto nasceva dopo il download e restava muto). */
+function unlockAudio(){ try{ const c=audioCtx(); if(!c || (c.state==="running" && unlockAudio.ok)) return; const s=c.createBufferSource(); s.buffer=c.createBuffer(1,1,22050); s.connect(c.destination); s.start(0); unlockAudio.ok=true; }catch(e){} }
+document.addEventListener("touchend", unlockAudio, {passive:true});
+document.addEventListener("click", e=>{ unlockAudio(); const b=e.target.closest("[data-act]"); if(!b||b.disabled) return; const f=ACTS[b.dataset.act]; if(f){ e.preventDefault(); f(b); } });
 
 render();
 initSync();
