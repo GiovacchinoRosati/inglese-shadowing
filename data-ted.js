@@ -1,7 +1,7 @@
 /* GENERATO da tools/build_ted.py a partire da tools/ted_spec.json: non modificare a mano. */
 "use strict";
 LEVELS.TED = "Talk TED di robotica, physical AI e intelligenza artificiale con la voce originale, in ordine di velocità reale. Un pezzo da circa 5 minuti al giorno: primo ascolto, shadowing, grammatica del testo, comprensione, poi riascolto di tutto dall'inizio.";
-const DAILY = {"date": "2026-12-29", "focus": "Ancora nessun esercizio che mi arrivi. Obiettivo minimo prima di fine anno: completare il pezzo 1 di Daniela Rus (physical AI), 15 minuti.", "tip": "Se hai poco tempo fai solo il primo ascolto + 5 domande: il punteggio diventa il tuo punto di partenza per il 2027."};
+const DAILY = {"date": "2026-12-30", "focus": "Nuovo talk: Catie Cuan insegna ai robot a ballare (126 parole/min, il più lento finora, americana chiara). 2 pezzi da 5 minuti; in «⭐ Da ricordare» 14 frasi e 10 parole nuove.", "tip": "Riusa oggi una frase del talk: «We are just scratching the surface of what digital twins can do»."};
 const TED_UNITS = [
  {
   "id": "ted-01",
@@ -5980,6 +5980,1205 @@ const TED_UNITS = [
    ]
   ],
   "words": []
+ },
+ {
+  "id": "ted-05",
+  "level": "TED",
+  "track": "ted",
+  "title": "Catie Cuan · Next up for AI? Dancing robots",
+  "src": {
+   "name": "TED, “Next up for AI? Dancing robots” (Catie Cuan)",
+   "date": "2024-07-01",
+   "recorded": "2024-04-18",
+   "tx": "https://www.ted.com/talks/catie_cuan_next_up_for_ai_dancing_robots/transcript",
+   "talk": "https://www.ted.com/talks/catie_cuan_next_up_for_ai_dancing_robots",
+   "yt": "UI6IKlHh-pQ",
+   "approx": true,
+   "wpm": 126,
+   "orig": "audio/orig/ted-05",
+   "parts": [
+    [
+     "orig/ted-05-p1",
+     0.0,
+     314.19
+    ],
+    [
+     "orig/ted-05-p2",
+     314.19,
+     611.38
+    ]
+   ],
+   "slug": "catie_cuan_next_up_for_ai_dancing_robots",
+   "excerpt": null
+  },
+  "yt": "Next up for AI? Dancing robots",
+  "f": "Ballerina e ingegnera robotica americana (dottorato a Stanford, poi Everyday Robots di Google): inglese americano standard, chiaro e scandito, ritmo calmo da palcoscenico (126 parole/min, il più lento finora).",
+  "u": "Il lessico del movimento e dell'interazione uomo-robot: motion, emotion, choreograph, flock, gesture, navigate, general-purpose robots. E come si costruisce una tesi con «If… then…».",
+  "t": "Frasi brevi e pause lunghe: ottimo per lo shadowing. Attenzione alle elisioni americane («going to», «want to») e alla parte musicale verso il minuto 6:30, dove non si parla.",
+  "s": [
+   [
+    "I have an unusual job.",
+    "Ho un lavoro insolito.",
+    "",
+    {
+     "t": 0,
+     "tEnd": 3,
+     "ot": 0.89,
+     "oe": 2.27
+    }
+   ],
+   [
+    "I teach robots how to dance.",
+    "Insegno a ballare ai robot.",
+    "",
+    {
+     "t": 2,
+     "tEnd": 6,
+     "ot": 2.79,
+     "oe": 5.07
+    }
+   ],
+   [
+    "In 2017, I transitioned from dancing on stages with humans to dancing with robots.",
+    "Nel 2017, sono passata dalla danza sul palco con gli umani alla danza con i robot.",
+    "",
+    {
+     "t": 5,
+     "tEnd": 16,
+     "ot": 5.7,
+     "oe": 14.23
+    }
+   ],
+   [
+    "Big robots, small robots, single-arms and roving robots.",
+    "Robot grandi, robot piccoli, robot a braccio singolo e robot itineranti.",
+    "",
+    {
+     "t": 15,
+     "tEnd": 21,
+     "ot": 15.1,
+     "oe": 18.81
+    }
+   ],
+   [
+    "Robots that fly, vacuuming robots.",
+    "Robot che volano, robot che aspirano.",
+    "",
+    {
+     "t": 20,
+     "tEnd": 23,
+     "ot": 19.04,
+     "oe": 22.57
+    }
+   ],
+   [
+    "A lot of robots that look like humans.",
+    "Un sacco di robot che sembrano umani.",
+    "",
+    {
+     "t": 22,
+     "tEnd": 25,
+     "ot": 22.77,
+     "oe": 24.56
+    }
+   ],
+   [
+    "And a whole bunch that don't.",
+    "E altri che non lo sembrano.",
+    "",
+    {
+     "t": 24,
+     "tEnd": 28,
+     "ot": 24.89,
+     "oe": 26.73
+    }
+   ],
+   [
+    "I'm pretty sure I've choreographed and danced with more different types of robots than anyone on Earth.",
+    "Sono quasi certa di aver coreografato e ballato con più tipi diversi di robot di chiunque altro sulla Terra.",
+    "«pretty sure» = abbastanza/quasi certo; superlativo con «than anyone».",
+    {
+     "t": 27,
+     "tEnd": 35,
+     "ot": 27.35,
+     "oe": 32.82,
+     "key": true,
+     "sound": "“pretty sure” = PRID-ee SHOOR (t americana morbida); “I've” quasi inghiottito.",
+     "build": "I'm pretty sure I've done X more than anyone.",
+     "reuse": "I'm pretty sure we've inspected more bridges with robots than anyone in Italy."
+    }
+   ],
+   [
+    "Why do I do this?",
+    "Perché lo faccio?",
+    "",
+    {
+     "t": 34,
+     "tEnd": 37,
+     "ot": 34.27,
+     "oe": 35.24
+    }
+   ],
+   [
+    "Because robots move and choreographers understand how movement affects us.",
+    "Perché i robot si muovono e i coreografi capiscono come il movimento influisce su di noi.",
+    "",
+    {
+     "t": 36,
+     "tEnd": 42,
+     "ot": 36.12,
+     "oe": 41.27
+    }
+   ],
+   [
+    "If a robot slides politely out of a doorway to let you pass, might make you feel seen and acknowledged.",
+    "Se un robot scivola educatamente fuori da una porta per lasciarti passare, potrebbe farti sentire visto e riconosciuto.",
+    "«make you feel + aggettivo» = farti sentire.",
+    {
+     "t": 41,
+     "tEnd": 50,
+     "ot": 41.58,
+     "oe": 48.83,
+     "key": true,
+     "sound": "“slides politely” legato; “acknowledged” ək-NOL-ijd.",
+     "build": "If X does Y, it might make you feel Z.",
+     "reuse": "If a robot stops politely to let workers pass, it might make them feel safe."
+    }
+   ],
+   [
+    "If a robot marches quickly towards you and avoids you at the last second, it might cause revulsion and fear.",
+    "Se un robot marcia rapidamente verso di te e ti evita all'ultimo secondo, potrebbe causare repulsione e paura.",
+    "",
+    {
+     "t": 49,
+     "tEnd": 57,
+     "ot": 49.2,
+     "oe": 55.84
+    }
+   ],
+   [
+    "Robots are beginning to show up in our everyday environments, from sidewalks to offices, backyards to hospitals.",
+    "I robot iniziano a comparire nei nostri ambienti quotidiani, dai marciapiedi agli uffici, dai cortili agli ospedali.",
+    "",
+    {
+     "t": 56,
+     "tEnd": 64,
+     "ot": 56.88,
+     "oe": 62.78
+    }
+   ],
+   [
+    "And they will be threatening and confusing to us if we do not carefully examine how they move.",
+    "E ci sembreranno minacciosi e confusi se non esaminiamo con attenzione come si muovono.",
+    "Condizionale di primo tipo: will + if + presente.",
+    {
+     "t": 63,
+     "tEnd": 71,
+     "ot": 63.36,
+     "oe": 70.19,
+     "key": true,
+     "sound": "“threatening” THRET-ning; “carefully examine” legato.",
+     "build": "X will be Y if we do not carefully examine Z.",
+     "reuse": "Inspection robots will be confusing to site staff if we do not carefully design how they move."
+    }
+   ],
+   [
+    "I'm also a roboticist and an engineer.",
+    "Sono anche una robotista e un’ingegnera.",
+    "",
+    {
+     "t": 70,
+     "tEnd": 75,
+     "ot": 70.95,
+     "oe": 73.76
+    }
+   ],
+   [
+    "I study this connection between robot motion and emotion.",
+    "Studio questa connessione tra movimento ed emozione del robot.",
+    "",
+    {
+     "t": 74,
+     "tEnd": 78,
+     "ot": 74.17,
+     "oe": 77.35
+    }
+   ],
+   [
+    "I combine my expertise in robotics and dance in the emerging field of choreo-robotics, the intersection of dance and robotics.",
+    "Unisco la mia esperienza nella robotica e nella danza nel campo emergente della coreo-robotica, l'intersezione tra danza e robotica.",
+    "",
+    {
+     "t": 77,
+     "tEnd": 89,
+     "ot": 77.4,
+     "oe": 88.4
+    }
+   ],
+   [
+    "Right now, we're giving AI a robot body with physical intelligence.",
+    "Ora, stiamo dando all'IA un corpo robotico con intelligenza fisica.",
+    "",
+    {
+     "t": 88,
+     "tEnd": 95,
+     "ot": 88.14,
+     "oe": 94.15
+    }
+   ],
+   [
+    "AI technologies like GPT and Gemini are becoming the robot's brains, which means that robots are getting smarter.",
+    "Le tecnologie come GPT e Gemini stanno diventando il cervello del robot, il che significa che i robot stanno diventando più intelligenti.",
+    "",
+    {
+     "t": 94,
+     "tEnd": 103,
+     "ot": 93.95,
+     "oe": 101.7
+    }
+   ],
+   [
+    "Much smarter.",
+    "Molto più intelligenti.",
+    "",
+    {
+     "t": 102,
+     "tEnd": 105,
+     "ot": 102.31,
+     "oe": 103.34
+    }
+   ],
+   [
+    "Think of what AI has already done to text and video generation. We are just scratching the surface on seeing what AI can do in the physical world.",
+    "Pensate a cosa l'AI ha già fatto alla generazione di testi e video. Stiamo solo grattando la superficie di ciò che l'AI può fare nel mondo fisico.",
+    "«scratch the surface» = vedere solo l'inizio.",
+    {
+     "t": 104,
+     "tEnd": 115,
+     "ot": 104.08,
+     "oe": 114.18,
+     "key": true,
+     "sound": "“scratching the surface” SKRATCH-ing-thə-SUR-fis.",
+     "build": "We are just scratching the surface of what X can do in Y.",
+     "reuse": "We are just scratching the surface of what digital twins can do in maintenance."
+    }
+   ],
+   [
+    "We are going to be interacting with these new intelligent robots more and more, interacting with them through movement.",
+    "Interagiremo sempre di più con questi nuovi robot intelligenti, interagendo con loro attraverso il movimento.",
+    "",
+    {
+     "t": 114,
+     "tEnd": 126,
+     "ot": 113.98,
+     "oe": 124.4
+    }
+   ],
+   [
+    "Roboticists already spend a lot of time thinking about movement, but they think about it in terms of efficiency, optimizing for speed or success. That's not enough.",
+    "I robotici passano già molto tempo a pensare al movimento, ma lo pensano in termini di efficienza, ottimizzando velocità o successo. Non basta.",
+    "«in terms of» = in termini di; «That's not enough» chiude il ragionamento.",
+    {
+     "t": 125,
+     "tEnd": 138,
+     "ot": 125.21,
+     "oe": 136.13,
+     "key": true,
+     "sound": "“in terms of” = in-TERMZ-əv; “optimizing” OP-tə-my-zing.",
+     "build": "People think about X in terms of Y. That's not enough.",
+     "reuse": "Clients think about inspections in terms of cost. That's not enough."
+    }
+   ],
+   [
+    "We need to teach robots how to dance.",
+    "Dobbiamo insegnare ai robot a ballare.",
+    "",
+    {
+     "t": 137,
+     "tEnd": 143,
+     "ot": 137.17,
+     "oe": 141.3
+    }
+   ],
+   [
+    "If a robot can dance, make every movement with intention, agility, balance, emotional expression and grace, I believe they will also become better caregivers, teachers and companions.",
+    "Se un robot sa ballare, fare ogni movimento con intenzione, agilità, equilibrio, espressione emotiva e grazia, credo che diventerà anche un caregiver, un insegnante e un compagno migliore.",
+    "",
+    {
+     "t": 142,
+     "tEnd": 157,
+     "ot": 142.57,
+     "oe": 155.78
+    }
+   ],
+   [
+    "It will help us build better general-purpose robots that we actually want to live amongst us.",
+    "Ci aiuterà a costruire robot multiuso migliori, che vogliamo davvero che vivano in mezzo a noi.",
+    "«help us + verbo base»; «general-purpose» = multiuso.",
+    {
+     "t": 156,
+     "tEnd": 163,
+     "ot": 156.16,
+     "oe": 162.06,
+     "key": true,
+     "sound": "“general-purpose” JEN-rəl PUR-pəs; “amongst us” = ə-MUNG-stəs.",
+     "build": "It will help us build better X that we actually want.",
+     "reuse": "This platform will help us build better tenders that clients actually want to award."
+    }
+   ],
+   [
+    "If we teach robots to dance, we expand the future of intelligent machines.",
+    "Se insegniamo ai robot a ballare, espandiamo il futuro delle macchine intelligenti.",
+    "",
+    {
+     "t": 162,
+     "tEnd": 171,
+     "ot": 162.74,
+     "oe": 170.43
+    }
+   ],
+   [
+    "Choreographers and engineers have made dances with robots since the 1990s, and these highly scripted performances have captured the public's imagination.",
+    "Coreografi e ingegneri ballano con robot dagli anni '90 e queste esibizioni altamente sceneggiate hanno catturato l'immaginazione comune.",
+    "",
+    {
+     "t": 170,
+     "tEnd": 181,
+     "ot": 170.13,
+     "oe": 179.74
+    }
+   ],
+   [
+    "They've made us feel wonder, made us laugh, made us want to dance along, and sometimes made us never want to meet a robot in real life.",
+    "Ci hanno fatto meravigliare, ci hanno fatto ridere, ci hanno fatto venire voglia di ballare insieme e volte ci hanno fatto desiderare di non incontrarli mai nella vita reale.",
+    "",
+    {
+     "t": 180,
+     "tEnd": 192,
+     "ot": 180.41,
+     "oe": 190.09
+    }
+   ],
+   [
+    "Dancing with robots is no longer just about art or entertainment.",
+    "Ballare con i robot non è più solo arte o intrattenimento.",
+    "",
+    {
+     "t": 191,
+     "tEnd": 197,
+     "ot": 191.54,
+     "oe": 196.7
+    }
+   ],
+   [
+    "It is about transferring the lessons that one, all movement changes emotions, and two, contextual movement is critically important and applying those lessons to robots in our everyday lives.",
+    "Si tratta di trasmettere che, primo, ogni movimento cambia le emozioni e, secondo, il movimento contestuale è di fondamentale importanza e applicare queste lezioni ai robot nella nostra vita quotidiana.",
+    "",
+    {
+     "t": 196,
+     "tEnd": 214,
+     "ot": 196.42,
+     "oe": 213.08
+    }
+   ],
+   [
+    "Robotics engineers are beginning to consider emotion and context when designing intelligent machines that interact with us.",
+    "Gli ingegneri di robotica stanno iniziando a considerare le emozioni e il contesto quando progettano macchine intelligenti che interagiscono con noi.",
+    "",
+    {
+     "t": 213,
+     "tEnd": 223,
+     "ot": 213.96,
+     "oe": 222.13
+    }
+   ],
+   [
+    "The choices we make now are going to dictate how we live our lives with robots.",
+    "Le scelte che facciamo adesso determineranno come vivremo la nostra vita con i robot.",
+    "«be going to dictate» = determinare, condizionare.",
+    {
+     "t": 222,
+     "tEnd": 231,
+     "ot": 222.89,
+     "oe": 229.41,
+     "key": true,
+     "sound": "“going to” → GON-nə; “dictate” DIK-tayt.",
+     "build": "The choices we make now are going to dictate X.",
+     "reuse": "The choices we make now are going to dictate how we maintain this network for thirty years."
+    }
+   ],
+   [
+    "If we get this right, robots will be more welcomed, safe, and delightful.",
+    "Se lo facciamo nel modo giusto, i robot saranno più accolti, sicuri e piacevoli.",
+    "",
+    {
+     "t": 230,
+     "tEnd": 237,
+     "ot": 230.3,
+     "oe": 235.39
+    }
+   ],
+   [
+    "Humans will be more empowered and comfortable.",
+    "Gli umani saranno più potenti e a loro agio.",
+    "",
+    {
+     "t": 236,
+     "tEnd": 241,
+     "ot": 236.24,
+     "oe": 239.84
+    }
+   ],
+   [
+    "Before AI, programmers needed hours to script a simple dance sequence for robot to perform.",
+    "Prima dell’IA, i programmatori impiegavano ore per scrivere una semplice sequenza di danza da far eseguire ai robot.",
+    "",
+    {
+     "t": 240,
+     "tEnd": 251,
+     "ot": 240.91,
+     "oe": 250.63
+    }
+   ],
+   [
+    "Just like they needed hours to script the robot to open a single door.",
+    "Proprio come avevano bisogno di ore per scrivere al robot di aprire una porta.",
+    "",
+    {
+     "t": 250,
+     "tEnd": 256,
+     "ot": 250.24,
+     "oe": 255.59
+    }
+   ],
+   [
+    "With AI, you can teach the robot to open just a few specific doors, and it will learn to open all of them, even ones it hasn't seen before.",
+    "Con l'AI puoi insegnare al robot ad aprire solo alcune porte specifiche, e imparerà ad aprirle tutte, anche quelle che non ha mai visto.",
+    "Generalizzare: l'idea chiave dell'AI nei robot.",
+    {
+     "t": 255,
+     "tEnd": 266,
+     "ot": 255.32,
+     "oe": 264.98,
+     "key": true,
+     "sound": "“specific doors” spə-SIF-ik; “hasn't seen” legato.",
+     "build": "You can teach X just a few cases, and it will learn all of them, even ones it hasn't seen before.",
+     "reuse": "You can train the model on a few bridges, and it will recognise defects on all of them, even ones it hasn't seen before."
+    }
+   ],
+   [
+    "It's also true for dance.",
+    "Vale anche per la danza.",
+    "",
+    {
+     "t": 265,
+     "tEnd": 269,
+     "ot": 265.88,
+     "oe": 267.91
+    }
+   ],
+   [
+    "You can teach the robot to dance with a specific person, and it will learn how to dance and move with many others in many different environments and circumstances.",
+    "Puoi insegnare al robot a ballare con una persona specifica e imparerà a ballare e muoversi con molti altri, in molti ambienti e circostanze diversi.",
+    "",
+    {
+     "t": 268,
+     "tEnd": 280,
+     "ot": 268.52,
+     "oe": 278.88
+    }
+   ],
+   [
+    "This is what I did at Everyday Robots, then a robot AI moonshot at Google.",
+    "Questo è quello che ho fatto per Everyday Robots, poi per Google con AI robot.",
+    "",
+    {
+     "t": 279,
+     "tEnd": 286,
+     "ot": 279.87,
+     "oe": 285.1
+    }
+   ],
+   [
+    "But rather than teach one robot, I used AI to teach 15 robots how to move together as a flock.",
+    "Invece di insegnare a un solo robot, ho usato l’IA per insegnare a 15 robot a muoversi insieme come un gregge.",
+    "",
+    {
+     "t": 285,
+     "tEnd": 296,
+     "ot": 285.84,
+     "oe": 293.77
+    }
+   ],
+   [
+    "We imagined a world where you could walk down a hallway filled with robots, and they would part to make space for you, like a flock of doves or a crowd of people on a city street.",
+    "Abbiamo immaginato di camminare lungo un corridoio pieno di robot, che si separano per farti spazio, come uno stormo di colombe o una folla di persone per strada.",
+    "",
+    {
+     "t": 295,
+     "tEnd": 308,
+     "ot": 295.1,
+     "oe": 307.19
+    }
+   ],
+   [
+    "Where a robot could navigate seamlessly and even beautifully through a busy, chaotic Times Square.",
+    "Dove un robot potesse navigare senza interruzioni, e persino con grazia, attraverso una Times Square affollata e caotica.",
+    "",
+    {
+     "t": 307,
+     "tEnd": 315,
+     "ot": 306.84,
+     "oe": 314.51
+    }
+   ],
+   [
+    "The world we live in is complicated for robots to understand, so it was impossible to script or choreograph interactions like these step by step.",
+    "Il mondo in cui viviamo è complicato da capire per i robot, quindi era impossibile scrivere o coreografare interazioni come queste passo dopo passo.",
+    "«complicated for X to understand» = difficile da capire per X.",
+    {
+     "t": 314,
+     "tEnd": 325,
+     "ot": 314.19,
+     "oe": 323.5,
+     "key": true,
+     "sound": "“complicated” KOM-plə-kay-did; “step by step” tutto legato.",
+     "build": "X is complicated for Y to understand, so it was impossible to Z step by step.",
+     "reuse": "A live motorway is complicated for robots to understand, so we cannot script every move step by step."
+    }
+   ],
+   [
+    "We needed to use the magic of AI to teach the robots how to improvise and react.",
+    "Dovevamo usare la magia dell'IA per insegnare ai robot come improvvisare e reagire.",
+    "",
+    {
+     "t": 324,
+     "tEnd": 332,
+     "ot": 324.15,
+     "oe": 330.9
+    }
+   ],
+   [
+    "This was a massive challenge that had never been done before, and the result is an interactive performance and installation work called Project Starling.",
+    "È stata una sfida enorme, mai affrontata prima, e il risultato è una performance interattiva e un'installazione chiamata Project Starling.",
+    "Passato perfetto: «had never been done before».",
+    {
+     "t": 331,
+     "tEnd": 341,
+     "ot": 330.31,
+     "oe": 339.97,
+     "key": true,
+     "sound": "“massive challenge” MAS-iv CHAL-inj; “never been done” legato.",
+     "build": "This was a massive challenge that had never been done before, and the result is X.",
+     "reuse": "This was a massive challenge that had never been done before, and the result is a full digital twin of the network."
+    }
+   ],
+   [
+    "This took us two years of hardcore engineering to complete.",
+    "Ci sono voluti due anni d’ingegneria hardcore per completarlo.",
+    "",
+    {
+     "t": 340,
+     "tEnd": 345,
+     "ot": 340.68,
+     "oe": 344.12
+    }
+   ],
+   [
+    "We trained an AI agent on the preferences of a choreographer, me.",
+    "Abbiamo addestrato un agente di IA sulle preferenze di un coreografo, io.",
+    "",
+    {
+     "t": 344,
+     "tEnd": 350,
+     "ot": 344.92,
+     "oe": 349.63
+    }
+   ],
+   [
+    "I chose the most engaging patterns and sequences.",
+    "Ho scelto i pattern e le sequenze più coinvolgenti.",
+    "",
+    {
+     "t": 349,
+     "tEnd": 354,
+     "ot": 349.38,
+     "oe": 353.09
+    }
+   ],
+   [
+    "We also taught the robots how to recognize and respond to human gestures.",
+    "Abbiamo anche insegnato ai robot come riconoscere e rispondere ai gesti umani.",
+    "",
+    {
+     "t": 353,
+     "tEnd": 361,
+     "ot": 353.95,
+     "oe": 359.75
+    }
+   ],
+   [
+    "While we were at it, we turned the robots into musical instruments.",
+    "Già che c'eravamo, abbiamo trasformato i robot in strumenti musicali.",
+    "",
+    {
+     "t": 360,
+     "tEnd": 366,
+     "ot": 360.7,
+     "oe": 364.68
+    }
+   ],
+   [
+    "Each joint on the robot was mapped to a different sound.",
+    "Ogni giunto del robot era mappato su un suono diverso.",
+    "",
+    {
+     "t": 365,
+     "tEnd": 371,
+     "ot": 365.46,
+     "oe": 369.74
+    }
+   ],
+   [
+    "When the robot's torso moved, triggered a bass sound.",
+    "Quando il busto del robot si muoveva, veniva emesso un suono basso.",
+    "",
+    {
+     "t": 370,
+     "tEnd": 376,
+     "ot": 370.37,
+     "oe": 375.27
+    }
+   ],
+   [
+    "Its hand opening and closing triggered a bell sound.",
+    "L’apertura e la chiusura della mano faceva scattare il suono di una campana.",
+    "",
+    {
+     "t": 375,
+     "tEnd": 380,
+     "ot": 374.87,
+     "oe": 378.62
+    }
+   ],
+   [
+    "The robot's actions created its own unique symphony.",
+    "Le azioni del robot hanno creato una sinfonia unica.",
+    "",
+    {
+     "t": 379,
+     "tEnd": 385,
+     "ot": 379.52,
+     "oe": 383.8
+    }
+   ],
+   [
+    "This is what Project Starling looks like.",
+    "Ecco come si presenta il Progetto Starling.",
+    "",
+    {
+     "t": 384,
+     "tEnd": 387,
+     "ot": 384.75,
+     "oe": 386.53
+    }
+   ],
+   [
+    "Our AI generated movement and our robot generated music.",
+    "La nostra IA ha generato movimento e il nostro robot ha generato musica.",
+    "",
+    {
+     "t": 386,
+     "tEnd": 394,
+     "ot": 386.91,
+     "oe": 393.1
+    }
+   ],
+   [
+    "I wanted it to feel like stepping out of your normal reality and into a waking dream, one that was so far from where we stand today.",
+    "Volevo che sembrasse come uscire dalla propria realtà normale ed entrare in un sogno a occhi aperti, lontanissimo da dove siamo oggi.",
+    "«want it to feel like + -ing».",
+    {
+     "t": 416,
+     "tEnd": 429,
+     "ot": 416.62,
+     "oe": 427.56,
+     "key": true,
+     "sound": "“stepping out of” STEP-ing-OW-təv; “waking dream” WAY-king.",
+     "build": "I wanted it to feel like X, one that was so far from where we stand today.",
+     "reuse": "I wanted the demo to feel like stepping into the future of maintenance."
+    }
+   ],
+   [
+    "Yet, all the same felt like a world where your kids could grow up and feel calm, where you could be surrounded by machines and it felt natural and safe.",
+    "Eppure, sembrava un mondo in cui i bambini potessero crescere e sentirsi tranquilli, in cui si potesse essere circondati da macchine e tutto fosse naturale e sicuro.",
+    "",
+    {
+     "t": 428,
+     "tEnd": 441,
+     "ot": 428.13,
+     "oe": 439.11
+    }
+   ],
+   [
+    "People were drawn to just wander amongst these robots, you know, some were a bit tentative at first, but then they began to engage and explore with curiosity and playfulness.",
+    "Le persone erano attratte dal solo vagare tra questi robot, alcuni all’inizio erano un po’ titubanti, ma poi hanno iniziato a interagire ed esplorare con curiosità e giocosità.",
+    "",
+    {
+     "t": 440,
+     "tEnd": 453,
+     "ot": 440.01,
+     "oe": 451.54
+    }
+   ],
+   [
+    "People kept coming back.",
+    "La gente continuava a tornare.",
+    "",
+    {
+     "t": 452,
+     "tEnd": 456,
+     "ot": 452.41,
+     "oe": 453.98
+    }
+   ],
+   [
+    "What we learned about gesture, navigation, human interaction and expression can be applied to robots more generally.",
+    "Ciò che abbiamo imparato su gesti, navigazione, interazione e espressione umana si può applicare ai robot in modo più generale.",
+    "Soggetto lungo con «What we learned…» + passivo «can be applied».",
+    {
+     "t": 455,
+     "tEnd": 464,
+     "ot": 454.99,
+     "oe": 462.97,
+     "key": true,
+     "sound": "“gesture” JES-chər; “more generally” mor-JEN-rə-lee.",
+     "build": "What we learned about X can be applied to Y more generally.",
+     "reuse": "What we learned on this viaduct can be applied to the whole network more generally."
+    }
+   ],
+   [
+    "Think of the following future scenario.",
+    "Pensate al seguente scenario futuro.",
+    "",
+    {
+     "t": 463,
+     "tEnd": 467,
+     "ot": 463.7,
+     "oe": 465.48
+    }
+   ],
+   [
+    "A robot in a senior living facility, waiting in a crowded cafe.",
+    "Un robot in una struttura per anziani, che aspetta in un bar affollato.",
+    "",
+    {
+     "t": 466,
+     "tEnd": 473,
+     "ot": 466.06,
+     "oe": 471.48
+    }
+   ],
+   [
+    "You sit at your table, you wave over to it, make a sipping gesture, and the robot understands that you would like a glass of water.",
+    "Ti siedi al tavolo, lo saluti con la mano, fai un gesto di sorseggiare e il robot capisce che vorresti un bicchiere d'acqua.",
+    "",
+    {
+     "t": 472,
+     "tEnd": 482,
+     "ot": 472.3,
+     "oe": 480.76
+    }
+   ],
+   [
+    "And when it drives over to you with its glass of water, it nods at the other people it passes and pauses graciously to let them go by.",
+    "E quando viene verso di te con il suo bicchiere d'acqua, fa un cenno alle altre persone che incontra e si ferma gentilmente per lasciarle passare.",
+    "",
+    {
+     "t": 481,
+     "tEnd": 492,
+     "ot": 481.59,
+     "oe": 490.35
+    }
+   ],
+   [
+    "And when it arrives at your table, it places the glass gracefully down.",
+    "E quando arriva al tuo tavolo, appoggia il bicchiere con grazia.",
+    "",
+    {
+     "t": 491,
+     "tEnd": 497,
+     "ot": 491.11,
+     "oe": 495.52
+    }
+   ],
+   [
+    "And when you thank it, it nods in acknowledgment.",
+    "E quando lo ringrazi, annuisce in segno di riconoscimento.",
+    "",
+    {
+     "t": 496,
+     "tEnd": 500,
+     "ot": 496.04,
+     "oe": 498.97
+    }
+   ],
+   [
+    "Maybe it even performs a small celebratory dance in place.",
+    "Forse esegue anche una piccola danza celebrativa sul posto.",
+    "",
+    {
+     "t": 499,
+     "tEnd": 506,
+     "ot": 499.64,
+     "oe": 504.94
+    }
+   ],
+   [
+    "We can choose to build and program robots that we welcome.",
+    "Possiamo scegliere di costruire e programmare robot che accogliamo.",
+    "",
+    {
+     "t": 505,
+     "tEnd": 512,
+     "ot": 505.62,
+     "oe": 510.63
+    }
+   ],
+   [
+    "Robots that make us feel understood.",
+    "Robot che ci fanno sentire compresi.",
+    "",
+    {
+     "t": 511,
+     "tEnd": 515,
+     "ot": 511.4,
+     "oe": 514.61
+    }
+   ],
+   [
+    "Robots that we want to spend time with.",
+    "Robot con cui vogliamo trascorrere del tempo.",
+    "",
+    {
+     "t": 514,
+     "tEnd": 519,
+     "ot": 514.41,
+     "oe": 517.02
+    }
+   ],
+   [
+    "The promise of robots that will live and work amongst us has existed for a very long time.",
+    "La promessa di robot che vivranno e lavoreranno tra noi esiste da molto tempo.",
+    "",
+    {
+     "t": 518,
+     "tEnd": 525,
+     "ot": 518.2,
+     "oe": 523.48
+    }
+   ],
+   [
+    "From Karel Capek's 1920 play \"Rossum's Universal Robots\" to The Jetsons' Rosey the Robot to C-3PO of \"Star Wars\" and even Terminator, these stories have been deeply impactful in what we imagine and build.",
+    "Dall'opera teatrale di Karel Capek del 1920 «Rossum's Universal Robots» a Rosey the Robot dei Jetsons fino a C-3PO di «Star Wars» e persino Terminator, queste storie hanno avuto un impatto forte su ciò che immaginiamo e costruiamo.",
+    "",
+    {
+     "t": 524,
+     "tEnd": 543,
+     "ot": 524.25,
+     "oe": 543.27
+    }
+   ],
+   [
+    "Yes, we can have robots that do our chores.",
+    "Sì, possiamo avere robot che fanno le nostre faccende.",
+    "",
+    {
+     "t": 542,
+     "tEnd": 547,
+     "ot": 542.66,
+     "oe": 545.31
+    }
+   ],
+   [
+    "But we can also have robots be our dance partners.",
+    "Ma possiamo anche avere dei robot come partner di ballo.",
+    "",
+    {
+     "t": 546,
+     "tEnd": 552,
+     "ot": 546.54,
+     "oe": 550.56
+    }
+   ],
+   [
+    "Humans do a range of things, ceramics to diplomacy, singing in choirs to vertical farming.",
+    "Gli umani fanno molte cose. Ceramica, diplomazia, Canto in coro e agricoltura verticale.",
+    "",
+    {
+     "t": 551,
+     "tEnd": 560,
+     "ot": 551.49,
+     "oe": 558.36
+    }
+   ],
+   [
+    "Imagine a world where robots can do a myriad of things that are functional or creative, and everything in between.",
+    "Immagina un mondo in cui i robot possano fare una miriade di cose funzionali o creative e molto altro.",
+    "",
+    {
+     "t": 559,
+     "tEnd": 571,
+     "ot": 559.28,
+     "oe": 568.83
+    }
+   ],
+   [
+    "General-purpose robots are coming, and they will help us to address big demographic challenges like aging populations and massive labor shortages.",
+    "I robot multiuso stanno arrivando e ci aiuteranno ad affrontare grandi sfide demografiche come l'invecchiamento della popolazione e la grave carenza di manodopera.",
+    "«address a challenge» = affrontare una sfida.",
+    {
+     "t": 570,
+     "tEnd": 582,
+     "ot": 570.22,
+     "oe": 580.18,
+     "key": true,
+     "sound": "“demographic” dem-ə-GRAF-ik; “labor shortages” LAY-bər SHOR-tij-iz.",
+     "build": "X is coming, and it will help us address big challenges like Y and Z.",
+     "reuse": "Robotic inspection is coming, and it will help us address big challenges like ageing assets and staff shortages."
+    }
+   ],
+   [
+    "And how they move will unlock whether we let them into our homes and welcome them in our workplaces.",
+    "E il modo in cui si muovono determinerà se li faremo entrare nelle nostre case e li accoglieremo nei nostri luoghi di lavoro.",
+    "",
+    {
+     "t": 581,
+     "tEnd": 591,
+     "ot": 581.23,
+     "oe": 589.41
+    }
+   ],
+   [
+    "Because we want to feel like we're still marvelously human in this increasingly AI world.",
+    "Perché vogliamo sentirci ancora meravigliosamente umani in questo mondo sempre più basato sull'IA.",
+    "",
+    {
+     "t": 590,
+     "tEnd": 599,
+     "ot": 590.23,
+     "oe": 596.99
+    }
+   ],
+   [
+    "And we can, because we have the power to choreograph the future we want.",
+    "E possiamo farlo, perché abbiamo il potere di coreografare il futuro che vogliamo.",
+    "La chiusa: «have the power to».",
+    {
+     "t": 598,
+     "tEnd": 606,
+     "ot": 598.36,
+     "oe": 605.02,
+     "key": true,
+     "sound": "“the future we want” legato; accento su FU e WANT.",
+     "build": "We have the power to shape the future we want.",
+     "reuse": "We have the power to shape the infrastructure we want to leave behind."
+    }
+   ],
+   [
+    "Thank you.",
+    "Grazie mille.",
+    "",
+    {
+     "t": 605,
+     "tEnd": 607,
+     "ot": 605.75,
+     "oe": 606.63
+    }
+   ]
+  ],
+  "full": [
+   [
+    0,
+    "I have an unusual job. I teach robots how to dance. In 2017, I transitioned from dancing on stages with humans to dancing with robots. Big robots, small robots, single-arms and roving robots. Robots that fly, vacuuming robots. A lot of robots that look like humans. And a whole bunch that don't. I'm pretty sure I've choreographed and danced with more different types of robots than anyone on Earth. Why do I do this? Because robots move and choreographers understand how movement affects us. If a robot slides politely out of a doorway to let you pass, might make you feel seen and acknowledged. If a robot marches quickly towards you and avoids you at the last second, it might cause revulsion and fear. Robots are beginning to show up in our everyday environments, from sidewalks to offices, backyards to hospitals. And they will be threatening and confusing to us if we do not carefully examine how they move. I'm also a roboticist and an engineer. I study this connection between robot motion and emotion. I combine my expertise in robotics and dance in the emerging field of choreo-robotics, the intersection of dance and robotics. Right now, we're giving AI a robot body with physical intelligence. AI technologies like GPT and Gemini are becoming the robot's brains, which means that robots are getting smarter. Much smarter. Think of what AI has already done to text and video generation. We are just scratching the surface on seeing what AI can do in the physical world. We are going to be interacting with these new intelligent robots more and more, interacting with them through movement. Roboticists already spend a lot of time thinking about movement, but they think about it in terms of efficiency, optimizing for speed or success. That's not enough. We need to teach robots how to dance. If a robot can dance, make every movement with intention, agility, balance, emotional expression and grace, I believe they will also become better caregivers, teachers and companions. It will help us build better general-purpose robots that we actually want to live amongst us. If we teach robots to dance, we expand the future of intelligent machines. Choreographers and engineers have made dances with robots since the 1990s, and these highly scripted performances have captured the public's imagination. They've made us feel wonder, made us laugh, made us want to dance along, and sometimes made us never want to meet a robot in real life. Dancing with robots is no longer just about art or entertainment. It is about transferring the lessons that one, all movement changes emotions, and two, contextual movement is critically important and applying those lessons to robots in our everyday lives. Robotics engineers are beginning to consider emotion and context when designing intelligent machines that interact with us. The choices we make now are going to dictate how we live our lives with robots. If we get this right, robots will be more welcomed, safe, and delightful. Humans will be more empowered and comfortable. Before AI, programmers needed hours to script a simple dance sequence for robot to perform. Just like they needed hours to script the robot to open a single door. With AI, you can teach the robot to open just a few specific doors, and it will learn to open all of them, even ones it hasn't seen before. It's also true for dance. You can teach the robot to dance with a specific person, and it will learn how to dance and move with many others in many different environments and circumstances. This is what I did at Everyday Robots, then a robot AI moonshot at Google. But rather than teach one robot, I used AI to teach 15 robots how to move together as a flock. We imagined a world where you could walk down a hallway filled with robots, and they would part to make space for you, like a flock of doves or a crowd of people on a city street. Where a robot could navigate seamlessly and even beautifully through a busy, chaotic Times Square.",
+    0.0,
+    313.62
+   ],
+   [
+    314,
+    "The world we live in is complicated for robots to understand, so it was impossible to script or choreograph interactions like these step by step. We needed to use the magic of AI to teach the robots how to improvise and react. This was a massive challenge that had never been done before, and the result is an interactive performance and installation work called Project Starling. This took us two years of hardcore engineering to complete. We trained an AI agent on the preferences of a choreographer, me. I chose the most engaging patterns and sequences. We also taught the robots how to recognize and respond to human gestures. While we were at it, we turned the robots into musical instruments. Each joint on the robot was mapped to a different sound. When the robot's torso moved, triggered a bass sound. Its hand opening and closing triggered a bell sound. The robot's actions created its own unique symphony. This is what Project Starling looks like. Our AI generated movement and our robot generated music. I wanted it to feel like stepping out of your normal reality and into a waking dream, one that was so far from where we stand today. Yet, all the same felt like a world where your kids could grow up and feel calm, where you could be surrounded by machines and it felt natural and safe. People were drawn to just wander amongst these robots, you know, some were a bit tentative at first, but then they began to engage and explore with curiosity and playfulness. People kept coming back. What we learned about gesture, navigation, human interaction and expression can be applied to robots more generally. Think of the following future scenario. A robot in a senior living facility, waiting in a crowded cafe. You sit at your table, you wave over to it, make a sipping gesture, and the robot understands that you would like a glass of water. And when it drives over to you with its glass of water, it nods at the other people it passes and pauses graciously to let them go by. And when it arrives at your table, it places the glass gracefully down. And when you thank it, it nods in acknowledgment. Maybe it even performs a small celebratory dance in place. We can choose to build and program robots that we welcome. Robots that make us feel understood. Robots that we want to spend time with. The promise of robots that will live and work amongst us has existed for a very long time. From Karel Capek's 1920 play \"Rossum's Universal Robots\" to The Jetsons' Rosey the Robot to C-3PO of \"Star Wars\" and even Terminator, these stories have been deeply impactful in what we imagine and build. Yes, we can have robots that do our chores. But we can also have robots be our dance partners. Humans do a range of things, ceramics to diplomacy, singing in choirs to vertical farming. Imagine a world where robots can do a myriad of things that are functional or creative, and everything in between. General-purpose robots are coming, and they will help us to address big demographic challenges like aging populations and massive labor shortages. And how they move will unlock whether we let them into our homes and welcome them in our workplaces. Because we want to feel like we're still marvelously human in this increasingly AI world. And we can, because we have the power to choreograph the future we want. Thank you.",
+    314.19,
+    611.38
+   ]
+  ],
+  "quiz": [
+   [
+    {
+     "q": "Che lavoro insolito fa Catie Cuan?",
+     "o": [
+      "Progetta palcoscenici per teatri",
+      "Insegna ai robot a ballare",
+      "Costruisce droni per spettacoli",
+      "Allena ballerini con l'AI"
+     ],
+     "a": 1,
+     "why": "I teach robots how to dance."
+    },
+    {
+     "q": "Che effetto può avere un robot che marcia veloce verso di te e ti evita all'ultimo secondo?",
+     "o": [
+      "Ti fa sentire visto e riconosciuto",
+      "Ti fa ridere",
+      "Può provocare repulsione e paura",
+      "Nessuno, se è efficiente"
+     ],
+     "a": 2,
+     "why": "it might cause revulsion and fear."
+    },
+    {
+     "q": "Che cosa sta diventando, secondo lei, il «cervello» dei robot?",
+     "o": [
+      "Tecnologie AI come GPT e Gemini",
+      "Sensori sempre più piccoli",
+      "Programmi scritti a mano passo per passo",
+      "Il cloud di Google"
+     ],
+     "a": 0,
+     "why": "AI technologies like GPT and Gemini are becoming the robot's brains,"
+    },
+    {
+     "q": "Come pensano al movimento, oggi, i robotici?",
+     "o": [
+      "In termini di emozioni",
+      "In termini di bellezza",
+      "Non ci pensano affatto",
+      "In termini di efficienza: velocità o successo"
+     ],
+     "a": 3,
+     "why": "but they think about it in terms of efficiency,"
+    },
+    {
+     "q": "A Everyday Robots (Google), che cosa ha fatto con l'AI?",
+     "o": [
+      "Ha insegnato a un robot ad aprire una porta",
+      "Ha insegnato a 15 robot a muoversi insieme come uno stormo",
+      "Ha creato un robot cameriere",
+      "Ha portato i robot a Times Square"
+     ],
+     "a": 1,
+     "why": "I used AI to teach 15 robots how to move together as a flock."
+    }
+   ],
+   [
+    {
+     "q": "Quanto tempo ha richiesto Project Starling?",
+     "o": [
+      "Due mesi",
+      "Sei mesi",
+      "Due anni di ingegneria intensa",
+      "Dieci anni"
+     ],
+     "a": 2,
+     "why": "This took us two years of hardcore engineering to complete."
+    },
+    {
+     "q": "Su che cosa è stato addestrato l'agente AI?",
+     "o": [
+      "Sulle preferenze di una coreografa, lei stessa",
+      "Su migliaia di video di danza",
+      "Sui movimenti degli uccelli",
+      "Sui gesti del pubblico"
+     ],
+     "a": 0,
+     "why": "We trained an AI agent on the preferences of a choreographer,"
+    },
+    {
+     "q": "Che cosa succedeva quando si muoveva il torso del robot?",
+     "o": [
+      "Si accendeva una luce",
+      "Il robot si fermava",
+      "Suonava una campana",
+      "Partiva un suono di basso"
+     ],
+     "a": 3,
+     "why": "When the robot's torso moved, triggered a bass sound."
+    },
+    {
+     "q": "Nello scenario della residenza per anziani, come chiedi un bicchiere d'acqua al robot?",
+     "o": [
+      "Lo chiami per nome",
+      "Fai un cenno e il gesto di bere",
+      "Premi un pulsante sul tavolo",
+      "Lo chiedi a voce"
+     ],
+     "a": 1,
+     "why": "you wave over to it, make a sipping gesture,"
+    },
+    {
+     "q": "Quali sfide aiuteranno ad affrontare i robot multiuso?",
+     "o": [
+      "Il traffico nelle città",
+      "I costi dell'energia",
+      "L'invecchiamento della popolazione e la carenza di manodopera",
+      "La sicurezza informatica"
+     ],
+     "a": 2,
+     "why": "like aging populations and massive labor shortages."
+    }
+   ]
+  ],
+  "words": [
+   {
+    "w": "acknowledged",
+    "it": "riconosciuto, considerato",
+    "use": "The client acknowledged the delay in writing."
+   },
+   {
+    "w": "threatening",
+    "it": "minaccioso",
+    "use": "Robots on site must never look threatening to the workers."
+   },
+   {
+    "w": "scratching",
+    "it": "«scratching the surface»: vedere solo l'inizio",
+    "use": "We are only scratching the surface of what digital twins can do."
+   },
+   {
+    "w": "optimizing",
+    "it": "ottimizzare",
+    "use": "We are optimizing the inspection schedule for the whole network."
+   },
+   {
+    "w": "dictate",
+    "it": "determinare, imporre",
+    "use": "The tender rules will dictate our pricing strategy."
+   },
+   {
+    "w": "seamlessly",
+    "it": "senza intoppi, in modo fluido",
+    "use": "The new platform must integrate seamlessly with the client's systems."
+   },
+   {
+    "w": "improvise",
+    "it": "improvvisare",
+    "use": "On site you sometimes have to improvise when the plan fails."
+   },
+   {
+    "w": "tentative",
+    "it": "esitante; provvisorio",
+    "use": "We have a tentative agreement on the price, not a final one."
+   },
+   {
+    "w": "graciously",
+    "it": "con garbo, con gentilezza",
+    "use": "The partner graciously accepted our revised offer."
+   },
+   {
+    "w": "shortages",
+    "it": "carenze",
+    "use": "Labor shortages are delaying public works across the country."
+   }
+  ]
  }
 ];
 UNITS.push(...TED_UNITS);
