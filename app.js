@@ -250,13 +250,17 @@ function askAudioTap(){
   el.innerHTML=`<p>iPhone ha messo in pausa l'audio.</p><button class="pri">🔊 Tocca per riprendere</button>`;
   document.body.appendChild(el);
   el.querySelector("button").addEventListener("click", async ()=>{
+    if(mediaRun && MEDIA && MEDIA.paused) MEDIA.play().catch(()=>{}); // dentro il tocco: il lettore in streaming riparte
     const c=audioCtx(); try{ await withTimeout(c.resume(), 1000); }catch(e){}
     if(c.state!=="running"){ const c2=audioCtx(true); try{ await withTimeout(c2.resume(), 1000); }catch(e){} }
     el.remove(); const t=tapWait; tapWait=null; DIAG.taps=(DIAG.taps||0)+1; t.done();
   });
   return withTimeout(p, 120000);
 }
+const bufOrder=[];
 function getBuf(name){
+  if(/^orig\//.test(name)){ const i=bufOrder.indexOf(name); if(i>=0) bufOrder.splice(i,1); bufOrder.push(name);
+    while(bufOrder.length>3){ const old=bufOrder.shift(); delete bufs[old]; } }
   if(!bufs[name]) bufs[name]=fetch("audio/"+name+".mp3").then(r=>{ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
     .then(b=>withTimeout(new Promise((res,rej)=>audioCtx().decodeAudioData(b,res,rej)), 20000, null))
     .then(x=>{ if(!x) throw new Error("decode timeout"); return x; });
@@ -308,6 +312,44 @@ async function playTimeline(u, a, z, my){
   }
   return total;
 }
+/* Ascolti lunghi (riascolto dall'inizio, primo ascolto) e frasi di grammatica/comprensione: lettore <audio> in streaming.
+   Non decodifica il file in memoria (un pezzo da 5 minuti sono ~60 MB in Web Audio: su iPhone può fallire e restare muto),
+   suona anche con l'interruttore silenzioso e parte subito dentro il tocco. Lo shadowing resta su Web Audio (taglio preciso). */
+const MEDIA = typeof Audio!=="undefined" ? new Audio() : null;
+if(MEDIA){ MEDIA.preload="auto"; MEDIA.setAttribute("playsinline",""); }
+let mediaRun=null; // { p0, my } del pezzo in corso, per la barra di avanzamento
+const mediaPos = () => mediaRun && MEDIA && !MEDIA.paused ? mediaRun.p0 + MEDIA.currentTime : null;
+function stopMedia(){ if(MEDIA && !MEDIA.paused) MEDIA.pause(); if(mediaRun && mediaRun.fin) mediaRun.fin(); mediaRun=null; }
+function mediaRange(name, st, en, my, p0){
+  return new Promise(res=>{
+    if(!MEDIA){ res(-1); return; }
+    let done=false, guard=null; const run={ p0, my };
+    const fin=v=>{ if(done) return; done=true; clearInterval(guard); MEDIA.ontimeupdate=null; MEDIA.onerror=null; MEDIA.onloadedmetadata=null; if(mediaRun===run) mediaRun=null; res(v); };
+    run.fin=()=>fin(0); mediaRun=run;
+    const url=new URL("audio/"+name+".mp3", location.href).href, t0=performance.now();
+    const seek=()=>{ try{ if(Math.abs(MEDIA.currentTime-st)>0.3) MEDIA.currentTime=st; }catch(e){} };
+    if(MEDIA.src!==url){ MEDIA.src=url; MEDIA.onloadedmetadata=seek; } else seek();
+    MEDIA.onerror=()=>fin(-1);
+    MEDIA.ontimeupdate=()=>{ if(my!==runId){ MEDIA.pause(); fin(0); return; } if(MEDIA.currentTime>=en-0.05){ MEDIA.pause(); fin(Math.max(1,(en-st)*1000)); } };
+    const pr=MEDIA.play(); if(pr && pr.catch) pr.catch(e=>{ if(!done){ if(e && e.name==="NotAllowedError"){ askAudioTap(); } else if(!(e && e.name==="AbortError")) fin(-1); } });
+    // rete lenta o audio bloccato: dopo 25 s senza partire si rinuncia; oltre la durata prevista si chiude comunque
+    guard=setInterval(()=>{ const el=performance.now()-t0; if(my!==runId){ MEDIA.pause(); fin(0); } else if(MEDIA.paused && MEDIA.currentTime<st+0.1 && el>25000 && !tapWait) fin(-1); else if(el > (en-st)*1000+60000) { MEDIA.pause(); fin((en-st)*1000); } }, 250);
+  });
+}
+async function mediaTimeline(u, a, z, my){
+  const ps=partsIn(u,a,z); if(!ps.length) return -1;
+  let total=0;
+  for(let i=0;i<ps.length;i++){
+    const [name,p0,p1]=ps[i];
+    const d=await mediaRange(name, Math.max(0,a-p0), Math.min(z,p1)-p0, my, p0);
+    if(d<0) return i===0 && my===runId ? playTimeline(u, a, z, my) : total; // ripiego su Web Audio
+    if(my!==runId) return 0;
+    total+=d;
+  }
+  return total;
+}
+/* Frase singola fuori dallo shadowing: un margine prima e dopo, perché il salto nel file MP3 è impreciso di qualche decimo. */
+const playSentMedia = (u, x, my) => mediaTimeline(u, Math.max(0, x.x.ot-0.25), x.x.oe+0.3, my);
 /* Pronuncia una frase: voce neurale se disponibile, altrimenti voce di sistema. */
 async function say(key, text, rate, us){
   const my=runId;
@@ -382,7 +424,7 @@ async function play(it, rate, my){
 function stopAll(){
   runId++;
   if("speechSynthesis" in window) speechSynthesis.cancel();
-  stopNeural(); clearInterval(turnTimer);
+  stopNeural(); stopMedia(); clearInterval(turnTimer);
   { const tt=document.getElementById("turn"); if(tt && !tt.classList.contains("idle")){ tt.className="turn idle"; tt.querySelector(".tl").textContent="In pausa"; setLevel(0); } }
   try{ ytPlayer && ytPlayer.pauseVideo && ytPlayer.pauseVideo(); }catch(e){}
   if(rec && rec.state==="recording") rec.stop();
@@ -1166,7 +1208,6 @@ function vCloze(uid){
   </div>`).join("")}
   <div class="row"><button class="pri" data-act="czcheck">Correggi</button></div>
   <div id="czout"></div>`;
-  prefetchOrig(u, u.full[k][2], u.full[k][3]);
 }
 function clozeCheck(){
   const { u, k, cloze }=CUM; let ok=0, tot=0; const missed=[];
@@ -1227,13 +1268,13 @@ async function cumPlay(from){
     if(my!==runId) return;
     let pos;
     if(yt){ if(!ytPlayer || !ytPlayer.getCurrentTime) return; pos=ytPlayer.getCurrentTime(); if(pos<a0-1) return; }
-    else { if(!curPlay) return; pos=curPlay.st + (actx.currentTime-curPlay.t0); }
+    else { pos=mediaPos(); if(pos==null){ if(!curPlay) return; pos=curPlay.st + (actx.currentTime-curPlay.t0); } }
     CUM.pos=pos;
     const b=$("#cum-bar"), l=$("#cum-pos"), z=$("#cum-blk"); if(!b){ clearInterval(tick); return; }
     b.style.width=Math.max(0,Math.min(100,(pos-a0)/span*100))+"%"; l.textContent=`${clock(pos)} / ${clock(end)}`;
     const j=u.full.findIndex(x=>pos>=x[2] && pos<x[3]); z.textContent= j>=0 ? `pezzo ${j+1}${j===k?" (nuovo)":""}` : "";
   },250);
-  const d= yt ? await playSegment({ videoId:u.src.yt, start:from, end }, 1, my) : await playTimeline(u, from, end, my);
+  const d= yt ? await playSegment({ videoId:u.src.yt, start:from, end }, 1, my) : await mediaTimeline(u, from, end, my);
   clearInterval(tick); keepAwake(false);
   if(d<0) toast("Audio originale non disponibile.");
   if(my===runId){ CUM.pos=0; const l=$("#cum-pos"); if(l) l.textContent=`fine · ${clock(end)}`; const t=$("#cum-blk"); if(t) t.textContent="Ora valuta quanto hai capito."; }
@@ -1412,7 +1453,6 @@ function vGram(uid){
   <p class="muted">Le frasi del pezzo nell'ordine del discorso. In ognuna manca la struttura grammaticale indicata: ascolta l'originale e scrivila. L'aiuto mostra la prima lettera di ogni parola.</p>
   ${html || `<p class="muted">Nessuna struttura riconosciuta in questo pezzo.</p>`}
   ${items.length?`<div class="row"><button class="pri" data-act="gcheck">Correggi</button></div><div id="gout"></div>`:""}`;
-  prefetchOrig(u, u.full[k][2], u.full[k][3]);
 }
 function gramCheck(){
   const { u, k, gram }=CUM; let ok=0; const wrong={};
@@ -1751,11 +1791,11 @@ const ACTS={
   ghoff:()=>{ lsSet("gh-token",""); SYNC.gh=false; syncLabel("Solo su questo dispositivo"); vSettings(); toast("Token rimosso da questo telefono."); },
   cumplay:b=>cumPlay(+b.dataset.from),
   firstrate:b=>{ if(!CUM) return; const f=fullOf(CUM.u.id); f[CUM.k]=Object.assign(f[CUM.k]||{}, { r0:+b.dataset.v, at0:Date.now() }); markActivity(); save(); stopAll(); const u=CUM.u, k=CUM.k; if(quizOf(u,k).length) go(`quiz/${u.id}@${k}@0`); else { toast("Registrato. Ora lo shadowing delle frasi."); go("unit/"+u.id); } },
-  czplay:b=>{ const it=CUM.cloze[+b.dataset.n], x=SENT[it.id]; stopAll(); playTimeline(CUM.u, x.x.ot, x.x.oe, runId); },
+  czplay:b=>{ const it=CUM.cloze[+b.dataset.n], x=SENT[it.id]; stopAll(); playSentMedia(CUM.u, x, runId); },
   czslow:b=>{ const it=CUM.cloze[+b.dataset.n], x=SENT[it.id]; stopAll(); say(x.id, x.en, 0.7, true); },
   czcheck:()=>clozeCheck(),
   gcheck:()=>gramCheck(),
-  gplay:b=>{ const e=CUM.gram[+b.dataset.n], x=SENT[e.id]; stopAll(); playTimeline(CUM.u, x.x.ot, x.x.oe, runId); },
+  gplay:b=>{ const e=CUM.gram[+b.dataset.n], x=SENT[e.id]; stopAll(); playSentMedia(CUM.u, x, runId); },
   cumgo:b=>{ go("cum/"+b.dataset.u); if(CUM) cumPlay(CUM.u.full[0][2]); },
   cumresume:()=>{ if(!CUM) return; const a0=CUM.a0 ?? CUM.u.full[0][2]; cumPlay(CUM.pos>a0+1 ? Math.max(a0,CUM.pos-2) : a0); },
   cumtx:b=>{ const x=$("#cum-tx"); x.hidden=!x.hidden; b.textContent=x.hidden?"📄 Mostra la trascrizione":"📄 Nascondi la trascrizione"; if(!x.hidden && CUM){ const f=fullOf(CUM.u.id); f["peek"+CUM.k]=true; } },
