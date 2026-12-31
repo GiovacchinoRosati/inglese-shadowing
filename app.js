@@ -1227,7 +1227,7 @@ function vTedUnit(u){
     const step=(n,done,html)=>`<li class="${done?"stepdone":n===next?"stepnow":""}">${done?"✓ ":""}${html}</li>`;
     today=`<div class="card daily"><div class="tag">Oggi</div><b>Pezzo ${k+1} di ${st.N}</b> <span class="small muted">(${clock(u.full[k][2])}–${clock(u.full[k][3])}, ${Math.round((u.full[k][3]-u.full[k][2])/60*10)/10} min)</span>
       <ol class="steps">
-      ${step(1,s1,`<a class="btn ${next===1?"pri":""}" href="#" data-act="go" data-to="first/${u.id}">🎧 Primo ascolto del pezzo nuovo, senza testo, e 5 domande</a>${s1?` <span class="small muted">capito: ${["poco","metà","quasi tutto"][f.r0]}${f.q0!=null?` · domande ${f.q0}/${quizOf(u,k).length}`:""}</span>`:""}`)}
+      ${step(1,s1,`<a class="btn ${next===1?"pri":""}" href="#" data-act="go" data-to="first/${u.id}">🎧 1° ascolto senza testo + test 1, poi 2° ascolto con trascrizione + test 2</a>${s1?` <span class="small muted">capito: ${["poco","metà","quasi tutto"][f.r0]}${f.q0!=null?` · test 1 ${f.q0}/${quizOf(u,k).length}`:""}${f.qT!=null?` · test 2 ${f.qT}/${quizOf(u,k).length}`:` · <a href="#" data-act="go" data-to="first/${u.id}@tx">2° ascolto</a>`}</span>`:""}`)}
       ${step(2,studied,ids.length?`<a class="btn ${next===2?"pri":""}" href="#" data-act="go" data-to="learn/${u.id}@${k}">🔁 Shadowing delle ${ids.length} frasi del pezzo, in ordine</a>`:`Nessuna frase in questo pezzo.`)}
       ${step(3,sg,`<a class="btn ${next===3?"pri":""}" href="#" data-act="go" data-to="gram/${u.id}">📘 Grammatica del pezzo: le strutture che usa</a>${sg?` <span class="small muted">${f.gram}%</span>`:""}`)}
       ${step(4,s3,`<a class="btn ${next===4?"pri":""}" href="#" data-act="go" data-to="cloze/${u.id}">✍ Comprensione: completa le parole che senti</a>${s3?` <span class="small muted">${f.cloze}%</span>`:""}`)}
@@ -1256,24 +1256,57 @@ function setDoneHTML(u){
 }
 let CUM=null;
 /* Passo 1: primo ascolto del pezzo nuovo, voce originale, senza testo. */
-function vFirst(uid){
-  const u=UNITS[unitIdx(uid)]; if(!u || !u.full){ go("path"); return; }
+/* Trascrizione che segue la voce: evidenzia la frase che l'oratore sta dicendo; tocca una frase per ripartire da lì. */
+function liveTx(u, a, z, kNew){
+  const ss=u.s.map((x,i)=>({ id:`${u.id}-${i+1}`, en:x[0], it:x[1], a:(x[3]||{}).ot, z:(x[3]||{}).oe })).filter(s=>s.a!=null && s.a>=a-0.5 && s.a<z).sort((p,q)=>p.a-q.a);
+  return u.full.map((b,j)=>{ const g=ss.filter(s=>s.a>=b[2]-0.5 && s.a<b[3]); if(!g.length) return "";
+    return `<p class="${j===kNew?"newblk":""}"><span class="small muted">Pezzo ${j+1} · ${clock(b[2])}</span><br>${g.map(s=>`<span class="lt" data-act="ltjump" data-a="${s.a}" data-z="${s.z}">${esc(s.en)}</span>`).join(" ")}</p>`; }).join("");
+}
+let ltLast=null;
+function ltFollow(pos){
+  const box=$("#cum-tx"); if(!box || box.hidden) return;
+  let cur=null;
+  for(const s of box.querySelectorAll(".lt")){ const a=+s.dataset.a, z=+s.dataset.z; s.classList.toggle("past", z<=pos); if(pos>=a-0.1 && pos<z+0.15) cur=s; }
+  if(cur!==ltLast){ box.querySelectorAll(".lt.now").forEach(s=>s.classList.remove("now")); if(cur){ cur.classList.add("now"); const r=cur.getBoundingClientRect(); if(r.top<90 || r.bottom>innerHeight-110) cur.scrollIntoView({ block:"center", behavior:"smooth" }); } ltLast=cur; }
+}
+function vFirst(arg){
+  const [uid,mode]=String(arg).split("@"); const u=UNITS[unitIdx(uid)]; if(!u || !u.full){ go("path"); return; }
+  if(mode==="tx" && u.src.orig) return vSecond(u);
   const st=tedState(u), k=st.k, a=u.full[k][2], z=u.full[k][3], f=(S.full[u.id]||{})[k]||{};
   CUM={ u, k, pos:0, a0:a, end:z, first:true };
   $("#app").innerHTML=`
   <p class="small"><a href="#" data-act="go" data-to="unit/${u.id}">← ${esc(u.title.split(" · ")[0])}</a></p>
   <h1>Primo ascolto · pezzo ${k+1}</h1>
-  <p class="muted">${Math.round((z-a)/60*10)/10} minuti di voce originale, senza testo e senza traduzione. Non fermarti sulle parole che non capisci: cerca il senso generale.</p>
+  <p class="muted">${Math.round((z-a)/60*10)/10} minuti di voce originale, senza testo: cerca il senso generale. Poi: <b>test 1</b> → <b>2° ascolto con la trascrizione</b> che segue la voce → <b>test 2</b>.</p>
   <div class="card">
-    <div class="row"><button class="pri" data-act="cumplay" data-from="${a}">▶ Ascolta</button><button data-act="cumresume">⏯ Riprendi</button><button data-act="stop">■ Stop</button></div>
+    <div class="row"><button class="pri" data-act="cumplay" data-from="${a}">▶ 1° ascolto · senza testo</button></div>
+    <div class="row" style="margin-top:8px"><button data-act="cumresume">⏯ Riprendi</button><button data-act="stop">■ Stop</button></div>
     <div class="bar" style="margin-top:12px"><i id="cum-bar" style="width:0;background:var(--link)"></i></div>
     <div class="row small" style="justify-content:space-between;margin-top:4px"><span id="cum-pos">${clock(a)} / ${clock(z)}</span><span id="cum-blk" class="muted"></span></div>
   </div>
   <div class="card">
     <p style="margin:0 0 6px"><b>Dopo il primo ascolto, quanto hai capito?</b></p>
     <div class="row">${[[2,"Quasi tutto"],[1,"Metà"],[0,"Poco"]].map(([v,l])=>`<button class="${f.r0===v?"on-ok":""}" data-act="firstrate" data-v="${v}">${l}</button>`).join("")}</div>
-    <p class="small muted" style="margin:.6em 0 0">È il punto di partenza: alla fine della giornata lo confronti con il riascolto.</p>
-  </div>`;
+    <p class="small muted" style="margin:.6em 0 0">Rispondi dopo il 1° ascolto, senza testo: è il punto di partenza che confronti con il riascolto finale.</p>
+  </div>
+  `;
+}
+/* 2° ascolto: stesso pezzo con la trascrizione che segue la voce, poi il test 2 (stesse domande, ancora senza risposte). */
+function vSecond(u){
+  const k=tedState(u).k, a=u.full[k][2], z=u.full[k][3], f=(S.full[u.id]||{})[k]||{}, nq=quizOf(u,k).length;
+  CUM={ u, k, pos:0, a0:a, end:z, first:true };
+  $("#app").innerHTML=`
+  <p class="small"><a href="#" data-act="go" data-to="unit/${u.id}">← ${esc(u.title.split(" · ")[0])}</a></p>
+  <h1>2° ascolto · con trascrizione</h1>
+  <p class="muted">Stesso pezzo, ora con il testo: la frase che l'oratore sta dicendo si colora. Tocca una frase per riascoltarla da lì.${f.q0!=null?` Al test 1 hai fatto <b>${f.q0}/${nq}</b>.`:""}</p>
+  <div class="card">
+    <div class="row"><button class="pri" data-act="cumplaytx" data-from="${a}">▶ Ascolta con trascrizione</button><button data-act="cumresume">⏯ Riprendi</button><button data-act="stop">■ Stop</button></div>
+    <div class="bar" style="margin-top:12px"><i id="cum-bar" style="width:0;background:var(--link)"></i></div>
+    <div class="row small" style="justify-content:space-between;margin-top:4px"><span id="cum-pos">${clock(a)} / ${clock(z)}</span><span id="cum-blk" class="muted"></span></div>
+  </div>
+  <div class="ftx" id="cum-tx">${liveTx(u,a,z,-1)}</div>
+  <div class="card">${nq?`<p style="margin:0 0 8px"><b>Finito il 2° ascolto?</b> Rifai le stesse ${nq} domande: misuri quanto aiuta leggere.</p>
+    <a class="btn pri" href="#" data-act="go" data-to="quiz/${u.id}@${k}@2">📝 Test 2</a>`:`<a class="btn pri" href="#" data-act="go" data-to="learn/${u.id}@${k}">🔁 Avanti: shadowing del pezzo</a>`}</div>`;
 }
 /* Passo 3: comprensione all'ascolto — completa le parole mancanti (generato dalle frasi del pezzo). */
 function clozeItems(u,k){
@@ -1327,7 +1360,7 @@ function vCum(arg){
   CUM={ u, k, pos:0, end, replay };
   const r0=((S.full[u.id]||{})[k]||{}).r0;
   const blockText=(b,j)=> b[1] ? markStudied(u,b[1]) : blockIds(u,j).map(id=>`<mark>${esc(SENT[id].en)}</mark>`).join(" … ");
-  const tx=u.full.slice(0,k+1).map((b,j)=>`<p class="${j===k?"newblk":""}"><span class="small muted">Pezzo ${j+1} · ${clock(b[2])}</span><br>${blockText(b,j)}</p>`).join("")
+  const tx=u.src.orig ? liveTx(u, u.full[0][2], end, k) : u.full.slice(0,k+1).map((b,j)=>`<p class="${j===k?"newblk":""}"><span class="small muted">Pezzo ${j+1} · ${clock(b[2])}</span><br>${blockText(b,j)}</p>`).join("")
     + (u.src.orig?"":`<p class="small muted">Qui compaiono solo le frasi studiate; il testo completo è nella <a target="_blank" rel="noopener" href="${esc(u.src.tx)}">trascrizione ufficiale</a>.</p>`);
   const yt=!u.src.orig, canPlay=!yt || HAS_YT;
   $("#app").innerHTML=`
@@ -1339,6 +1372,7 @@ function vCum(arg){
   <div class="card" ${canPlay?"":"hidden"}>
     <div class="row">
       <button class="pri" data-act="cumplay" data-from="${u.full[0][2]}">▶ Dall'inizio</button>
+      ${u.src.orig?`<button class="pri" data-act="cumplaytx" data-from="${u.full[0][2]}" style="--acc:#0ea5a4;--acc2:#3b82f6">📄 Dall'inizio con trascrizione</button>`:""}
       ${k>0?`<button class="mini" data-act="cumplay" data-from="${newA}">${replay?`Solo il pezzo ${k+1}`:"Solo il pezzo nuovo"}</button>`:""}
       <button data-act="cumresume">⏯ Riprendi</button>
       <button data-act="stop">■ Stop</button>
@@ -1365,7 +1399,7 @@ async function cumPlay(from){
     let pos;
     if(yt){ if(!ytPlayer || !ytPlayer.getCurrentTime) return; pos=ytPlayer.getCurrentTime(); if(pos<a0-1) return; }
     else { pos=mediaPos(); if(pos==null){ if(!curPlay) return; pos=curPlay.st + (actx.currentTime-curPlay.t0); } }
-    CUM.pos=pos;
+    CUM.pos=pos; ltFollow(pos);
     const b=$("#cum-bar"), l=$("#cum-pos"), z=$("#cum-blk"); if(!b){ clearInterval(tick); return; }
     b.style.width=Math.max(0,Math.min(100,(pos-a0)/span*100))+"%"; l.textContent=`${clock(pos)} / ${clock(end)}`;
     const j=u.full.findIndex(x=>pos>=x[2] && pos<x[3]); z.textContent= j>=0 ? `pezzo ${j+1}${j===k?" (nuovo)":""}` : "";
@@ -1388,8 +1422,8 @@ function vQuiz(arg){
   const f=(S.full[u.id]||{})[k]||{};
   $("#app").innerHTML=`
   <p class="small"><a href="#" data-act="go" data-to="unit/${u.id}">← ${esc(u.title.split(" · ")[0])}</a></p>
-  <h1>Domande sul pezzo ${k+1}</h1>
-  <p class="muted">${phase?`Dopo il riascolto: stesse domande del primo ascolto${f.q0!=null?` (allora ${f.q0}/${qs.length})`:""}. Ora vedi anche le risposte giuste, con la frase del discorso che le contiene.`:"Rispondi con quello che hai capito dal primo ascolto. Non ti mostro le risposte giuste adesso: le vedrai dopo il riascolto finale, così misuri quanto hai migliorato."}</p>
+  <h1>${phase===2?"Test 2":phase?"Test finale":"Test 1"} · pezzo ${k+1}</h1>
+  <p class="muted">${phase===2?`Test 2, dopo l'ascolto con la trascrizione: stesse domande del test 1${f.q0!=null?` (allora ${f.q0}/${qs.length})`:""}. Le risposte giuste le vedi alla fine della giornata, dopo il riascolto.`:phase?`Dopo il riascolto: stesse domande del primo ascolto${f.q0!=null?` (allora ${f.q0}/${qs.length})`:""}. Ora vedi anche le risposte giuste, con la frase del discorso che le contiene.`:"Rispondi con quello che hai capito dal primo ascolto. Non ti mostro le risposte giuste adesso: le vedrai dopo il riascolto finale, così misuri quanto hai migliorato."}</p>
   ${qs.map((q,n)=>`<div class="card qz" id="qz-${n}"><p style="margin:0 0 8px"><b>${n+1}.</b> ${esc(q.q)}</p>
     <div class="qopts">${seedShuffle(q.o.length, q.q).map(o=>`<button class="qopt" data-act="qpick" data-n="${n}" data-o="${o}">${esc(q.o[o])}</button>`).join("")}</div>
     <div class="qwhy small" hidden></div></div>`).join("")}
@@ -1399,26 +1433,32 @@ function quizCheck(){
   const { u, k, quiz, phase, sel }=CUM;
   if(Object.keys(sel).length<quiz.length){ toast(`Rispondi a tutte le ${quiz.length} domande.`); return; }
   const ok=quiz.filter((q,n)=>sel[n]===q.a).length, f=fullOf(u.id); f[k]=f[k]||{};
-  if(phase){ f[k].q1=ok; } else if(f[k].q0==null){ f[k].q0=ok; }
+  if(phase===2){ f[k].qT=ok; } else if(phase){ f[k].q1=ok; } else if(f[k].q0==null){ f[k].q0=ok; }
   f[k]["q"+phase+"wrong"]=quiz.map((q,n)=>sel[n]===q.a?null:n).filter(x=>x!=null);
   markActivity(); save();
   document.querySelectorAll(".qopt").forEach(b=>b.disabled=true);
-  if(!phase){
-    $("#qout").innerHTML=`<div class="card"><b>${ok} su ${quiz.length}</b> al primo ascolto. ${ok>=4?"Ottimo punto di partenza.":ok>=2?"Normale: con lo shadowing il pezzo diventa chiaro.":"Normale al primo ascolto di un pezzo nuovo: dopo lo shadowing ci rifai le stesse domande."}
+  if(phase===2){
+    const q0=f[k].q0, d=q0==null?null:ok-q0;
+    $("#qout").innerHTML=`<div class="card"><b>${ok} su ${quiz.length}</b> con la trascrizione${q0!=null?` · test 1: ${q0} su ${quiz.length}`:""}. ${d==null?"":d>0?"Leggere ti ha aiutato: il problema è soprattutto l'orecchio, ed è quello che allena lo shadowing.":d===0?(ok>=4?"Avevi già capito bene a orecchio.":"Anche col testo restano dubbi: sono parole e strutture da studiare, le trovi nella grammatica del pezzo."):"Normale: domande sullo stesso contenuto, ascoltato in un altro modo."}
       <div class="row" style="margin-top:8px"><a class="btn pri" href="#" data-act="go" data-to="learn/${u.id}@${k}">🔁 Avanti: shadowing del pezzo</a><a class="btn" href="#" data-act="go" data-to="unit/${u.id}">Il talk</a></div></div>`;
+    return;
+  }
+  if(!phase){
+    $("#qout").innerHTML=`<div class="card"><b>${ok} su ${quiz.length}</b> al primo ascolto. ${ok>=4?"Ottimo punto di partenza.":ok>=2?"Normale: ora lo riascolti leggendo.":"Normale al primo ascolto di un pezzo nuovo: ora lo riascolti leggendo."}
+      <div class="row" style="margin-top:8px">${u.src.orig?`<a class="btn pri" href="#" data-act="go" data-to="first/${u.id}@tx">📄 Avanti: 2° ascolto con trascrizione</a>`:`<a class="btn pri" href="#" data-act="go" data-to="learn/${u.id}@${k}">🔁 Avanti: shadowing del pezzo</a>`}<a class="btn" href="#" data-act="go" data-to="unit/${u.id}">Il talk</a></div></div>`;
     return;
   }
   quiz.forEach((q,n)=>{ const box=document.getElementById("qz-"+n), good=sel[n]===q.a;
     box.querySelectorAll(".qopt").forEach(b=>{ const o=+b.dataset.o; b.classList.toggle("on-ok", o===q.a); b.classList.toggle("on-bad", o===sel[n] && !good); });
     const w=box.querySelector(".qwhy"); w.hidden=false; w.innerHTML=`${good?"✓ Giusto.":"✗ La risposta giusta è evidenziata."} Nel discorso: <i>“${esc(q.why)}”</i>`; });
-  $("#qout").innerHTML=`<div class="card"><b>${ok} su ${quiz.length}</b>${f[k].q0!=null?` · al primo ascolto ${f[k].q0} su ${quiz.length}${ok>f[k].q0?" — sei migliorato.":ok===f[k].q0?"":" — rileggi le frasi indicate e riascolta il pezzo."}`:""}
+  $("#qout").innerHTML=`<div class="card"><b>${ok} su ${quiz.length}</b>${f[k].q0!=null?` · test 1 ${f[k].q0}${f[k].qT!=null?`, test 2 ${f[k].qT}`:""} su ${quiz.length}${ok>f[k].q0?" — sei migliorato.":ok===f[k].q0?"":" — rileggi le frasi indicate e riascolta il pezzo."}`:""}
     <div class="row" style="margin-top:8px"><button class="pri" data-act="qdone">Chiudi il pezzo di oggi</button></div></div>`;
 }
 function cumDone(u,k){
   const f=(S.full[u.id]||{})[k]||{}, fin=progOf(u).b>=u.full.length, lab=["poco","metà","quasi tutto"], nq=quizOf(u,k).length;
   $("#app").innerHTML=`<div class="card"><h1>${fin?"Hai ascoltato tutto il discorso":"Pezzo "+(k+1)+" completato"}</h1>
     ${f.r0!=null&&f.r!=null?`<p><b>Quanto hai capito: ${lab[f.r0]} → ${lab[f.r]}</b>${f.r>f.r0?" — lo shadowing ha funzionato.":""}</p>`:""}
-    ${f.q1!=null?`<p>Domande sul contenuto: ${f.q0!=null?`${f.q0} → `:""}<b>${f.q1} su ${nq}</b></p>`:""}
+    ${f.q1!=null?`<p>Domande sul contenuto: ${f.q0!=null?`${f.q0} → `:""}${f.qT!=null?`${f.qT} (con testo) → `:""}<b>${f.q1} su ${nq}</b></p>`:""}
     ${f.gram!=null||f.cloze!=null?`<p class="small">${f.gram!=null?`Grammatica ${f.gram}%`:""}${f.gram!=null&&f.cloze!=null?" · ":""}${f.cloze!=null?`parole riconosciute ${f.cloze}%`:""}</p>`:""}
     <p>${fin?"Da domani entra il prossimo talk. Le frasi chiave restano nei ripassi.":"Domani si apre il pezzo "+(k+2)+": primo ascolto, domande, shadowing, grammatica, comprensione e riascolto dall'inizio."}</p>
     <div class="row"><a class="btn pri" href="#" data-act="go" data-to="home">Oggi</a><a class="btn" href="#" data-act="go" data-to="unit/${u.id}">Il talk</a></div></div>`;
@@ -1893,6 +1933,8 @@ const ACTS={
     await initSync(); toast(SYNC.gh?"Collegato a GitHub.":"Collegamento non riuscito: controlla nome del repository e permessi del token."); vSettings(); },
   ghoff:()=>{ lsSet("gh-token",""); SYNC.gh=false; syncLabel("Solo su questo dispositivo"); vSettings(); toast("Token rimosso da questo telefono."); },
   cumplay:b=>cumPlay(+b.dataset.from),
+  cumplaytx:b=>{ const x=$("#cum-tx"), bt=document.querySelector('[data-act="cumtx"]'); if(x){ x.hidden=false; if(bt) bt.textContent="📄 Nascondi la trascrizione"; if(CUM && !CUM.first){ const f=fullOf(CUM.u.id); f["peek"+CUM.k]=true; } } ltLast=null; cumPlay(+b.dataset.from); },
+  ltjump:b=>{ if(!CUM) return; ltLast=null; cumPlay(Math.max(0,+b.dataset.a-0.15)); },
   firstrate:b=>{ if(!CUM) return; const f=fullOf(CUM.u.id); f[CUM.k]=Object.assign(f[CUM.k]||{}, { r0:+b.dataset.v, at0:Date.now() }); markActivity(); save(); stopAll(); const u=CUM.u, k=CUM.k; if(quizOf(u,k).length) go(`quiz/${u.id}@${k}@0`); else { toast("Registrato. Ora lo shadowing delle frasi."); go("unit/"+u.id); } },
   czplay:b=>{ const it=CUM.cloze[+b.dataset.n], x=SENT[it.id]; stopAll(); playSentMedia(CUM.u, x, runId); },
   czslow:b=>{ const it=CUM.cloze[+b.dataset.n], x=SENT[it.id]; stopAll(); say(x.id, x.en, 0.7, true); },
@@ -1901,7 +1943,7 @@ const ACTS={
   gplay:b=>{ const e=CUM.gram[+b.dataset.n], x=SENT[e.id]; stopAll(); playSentMedia(CUM.u, x, runId); },
   cumgo:b=>{ go("cum/"+b.dataset.u); if(CUM) cumPlay(CUM.u.full[0][2]); },
   cumresume:()=>{ if(!CUM) return; const a0=CUM.a0 ?? CUM.u.full[0][2]; cumPlay(CUM.pos>a0+1 ? Math.max(a0,CUM.pos-2) : a0); },
-  cumtx:b=>{ const x=$("#cum-tx"); x.hidden=!x.hidden; b.textContent=x.hidden?"📄 Mostra la trascrizione":"📄 Nascondi la trascrizione"; if(!x.hidden && CUM){ const f=fullOf(CUM.u.id); f["peek"+CUM.k]=true; } },
+  cumtx:b=>{ const x=$("#cum-tx"); x.hidden=!x.hidden; b.textContent=x.hidden?"📄 Mostra la trascrizione":"📄 Nascondi la trascrizione"; if(!x.hidden && CUM && !CUM.first){ const f=fullOf(CUM.u.id); f["peek"+CUM.k]=true; } if(!x.hidden && CUM) ltFollow(CUM.pos||0); },
   cumrate:b=>{ if(!CUM || CUM.replay) return; const { u, k }=CUM, f=fullOf(u.id), st=tedState(u);
     f[k]=Object.assign(f[k]||{}, { r:+b.dataset.v, at:Date.now(), peek: !!f["peek"+k] });
     if(!st.done && st.p.b===k){ st.p.b=k+1; st.p.day=dayKey(); }

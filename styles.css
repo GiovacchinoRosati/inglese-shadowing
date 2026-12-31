@@ -279,3 +279,8 @@ input[type=text],input[type=time],input[type=number],textarea,select{border-radi
 .steps .btn,.steps button{border-radius:18px;line-height:1.35}
 .steps li{margin:8px 0}
 @media (max-width:560px){ .sync{display:none} .top-in{justify-content:flex-start} .brand{margin-right:auto} h1{font-size:25px} .big{font-size:23px} }
+
+/* Trascrizione che segue la voce */
+.lt{border-radius:6px;padding:1px 2px;cursor:pointer;transition:background .25s,color .25s;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.lt.past{color:var(--muted)}
+.lt.now{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 30%,transparent),color-mix(in srgb,var(--acc2) 30%,transparent));color:var(--ink);font-weight:600}
