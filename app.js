@@ -1187,6 +1187,8 @@ function vTechUnit(u){
 
 /* ----- TED: percorso progressivo a pezzi con ascolto cumulativo dell'originale ----- */
 function progOf(u){ return S.prog[u.id] || (S.prog[u.id]={ b:0, day:null }); }
+/* Recupero una tantum (31/12/2026, progressi cancellati da Safari): i primi quattro talk, fino a Daniela Rus compresa, risultano completati. */
+if(!S.mig2612){ for(const id of ["ted-01","ted-02","ted-03","ted-04"]){ const u=UNITS.find(x=>x.id===id); if(u && u.full) progOf(u).b=Math.max(progOf(u).b, u.full.length); } S.mig2612=1; save(); }
 const shadowed = id => !!S.cards[id] || !!(S.ev[id] && S.ev[id].sh);
 function pieceOf(u,t){ let j=0; for(let i=0;i<u.full.length;i++) if(u.full[i][2]<=t+0.5) j=i; return j; }
 function blockIds(u,k){ return u.s.map((x,i)=>[`${u.id}-${i+1}`, (x[3]||{}).ot ?? (x[3]||{}).t]).filter(([,t])=>t!=null && pieceOf(u,t)===k).sort((a,b)=>a[1]-b[1]).map(([id])=>id); }
