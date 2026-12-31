@@ -26,6 +26,14 @@ function load(){
 }
 let S = load();
 /* Safari cancella i dati di un sito dopo 7 giorni senza visite: chiediamo l'archiviazione persistente (iOS 17+), così i progressi restano. */
+/* Aggiornamento automatico: l'icona Home di iPhone tiene in memoria la pagina vecchia. A ogni apertura si legge
+   version.txt (senza cache); se è uscita una versione nuova, la pagina si ricarica con un indirizzo nuovo. */
+async function checkUpdate(){ if(HOST!=="web" || !window.APP_VERSION) return;
+  try{ const r=await fetch("version.txt?t="+Date.now(), { cache:"no-store" }); if(!r.ok) return; const v=(await r.text()).trim();
+    if(/^\d{12}$/.test(v) && v>window.APP_VERSION && sessionStorage.getItem("upd")!==v){ sessionStorage.setItem("upd", v);
+      if(typeof inSession==="function" && inSession()) return; location.replace(location.pathname+"?v="+v+location.hash); } }catch(e){} }
+setTimeout(checkUpdate, 400);
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") checkUpdate(); });
 try{ navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(()=>{}); }catch(e){}
 function save(){
   S.updated=Date.now();
@@ -500,6 +508,9 @@ async function shadowLoop(it){
      dell'audio appena ascoltato (voce originale TED o voce neurale) con allineamento DTW. */
 let micStream=null, srBroken=false, micEverOk=false;
 /* Su iPhone il riconoscimento delle parole, quando si chiude, può spegnere l'audio dell'app: lì è spento salvo scelta in Impostazioni. */
+const standalone = () => !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches));
+function diagReport(){ return `Shadowing ${window.APP_VERSION||""} · ${navigator.userAgent.replace(/^Mozilla\/5.0 /,"").slice(0,90)} · ${standalone()?"icona Home":"Safari"} · voto ${S.settings.judge?"acceso":"spento"} · parole ${SR?(wordsOn()?"sì":"spente"):"n/d"}${srBroken?" (rotto)":""} · mic ${micEverOk?"ok":"mai aperto"}${micErrorText?" – "+micErrorText:""}\n`+(S.diag||[]).slice(-8).map(d=>`${d.t} ${d.ctx}/${d.rate} tr:${d.track}${d.muted?"(muto)":""}→${d.trackEnd} max:${d.max} ${d.src} rec:${d.rec?d.n:"no"} sr:${d.sr?(d.words?"parole":"0"+(d.srErr?"/"+d.srErr:"")):"off"}${d.decodeErr?" dec:"+d.decodeErr:""}`).join("\n"); }
+async function copyDiag(){ const t=diagReport(); try{ await navigator.clipboard.writeText(t); toast("Diagnosi copiata: incollala nella chat con Claude"); }catch(e){ const b=$("#diagbox"); if(b){ b.hidden=false; b.value=t; b.select(); } toast("Seleziona il testo e copialo"); } }
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
 const wordsOn = () => S.settings.words!==false;
 /* Su iPhone il riconoscimento delle parole gira solo nell'ultimo giro di ogni frase (meno rischi per l'audio);
@@ -575,12 +586,15 @@ async function startCapture(useSR){
     const said = words ? words.map(alts=>alts[0]).join(" ") : null;
     let mx = env.length ? Math.max(...env) : 0, src="live";
     if(mr){ try{ await new Promise(ok=>{ mr.onstop=ok; mr.stop(); setTimeout(ok,1500); }); }catch(e){} }
-    if(mx<0.0005 && chunks.length){
-      try{ const ab=await new Blob(chunks,{ type:chunks[0].type }).arrayBuffer(); const b=await audioCtx().decodeAudioData(ab);
-        const d=b.getChannelData(0), step=Math.round(b.sampleRate*0.04); env.length=0;
-        for(let i=0;i+step<=d.length;i+=step){ let s2=0; for(let j=i;j<i+step;j++) s2+=d[j]*d[j]; env.push(Math.sqrt(s2/step)); }
-        mx=env.length?Math.max(...env):0; src="registrazione"; }catch(e){ DIAG.decodeErr=String(e&&e.name||e); } }
+    // La registrazione in memoria si analizza sempre: su iPhone il misuratore live spesso dà un segnale debole o nullo
+    // anche quando la voce c'è. Si usa la fonte con il segnale più forte.
+    if(chunks.length && mx<0.02){
+      try{ const ab=await new Blob(chunks,{ type:chunks[0].type }).arrayBuffer(); const b=await withTimeout(audioCtx().decodeAudioData(ab), 3000, null);
+        if(b){ const d=b.getChannelData(0), step=Math.round(b.sampleRate*0.04), e2=[];
+          for(let i=0;i+step<=d.length;i+=step){ let s2=0; for(let j=i;j<i+step;j++) s2+=d[j]*d[j]; e2.push(Math.sqrt(s2/step)); }
+          const m2=e2.length?Math.max(...e2):0; if(m2>mx*1.5){ env.length=0; env.push(...e2); mx=m2; src="registrazione"; } } }catch(e){ DIAG.decodeErr=String(e&&e.name||e); } }
     Object.assign(DIAG.last, { max:+mx.toFixed(4), src, words:!!words, srErr, trackEnd:(stream.getAudioTracks()[0]||{}).readyState });
+    try{ const L=S.diag||(S.diag=[]); L.push({ t:new Date().toISOString().slice(5,19), ...DIAG.last, sa:standalone(), n:chunks.length }); if(L.length>15) L.splice(0,L.length-15); save(); }catch(e){}
     // Misuratore muto (contesto sospeso o microfono preso dal riconoscimento vocale): al giro dopo si ricrea il contesto
     // e, se succede di nuovo con il riconoscimento attivo e senza parole, lo si spegne per lasciare il microfono al misuratore.
     if(mx<0.0005){ zeroRuns++; captureCtx(true); if(zeroRuns>=2 && r && !words) srBroken=true; } else zeroRuns=0;
@@ -665,7 +679,7 @@ function voiceTips(v){
 }
 function showVote(it, rep, v, tag){
   const box=$("#votes"); if(!box) return;
-  if(v.silent){ box.insertAdjacentHTML("beforeend", `<div class="vote small muted">Giro ${rep}: ${v.dead?`<span class="small">[${esc(diagText())}]</span> `:""}${v.dead?"il microfono non ha dato segnale (problema tecnico, non tuo): riprovo al giro successivo. Se si ripete, usa «Prova il microfono» in Impostazioni.":"non ti ho sentito. Parla più forte o più vicino al telefono, subito dopo il bip."}</div>`); return; }
+  if(v.silent){ box.insertAdjacentHTML("beforeend", `<div class="vote small muted">Giro ${rep}: ${v.dead?`<span class="small">[${esc(diagText())}]</span> `:""}${v.dead?"il microfono non ha dato segnale (problema tecnico, non tuo): riprovo al giro successivo.":"non ti ho sentito. Parla più forte o più vicino al telefono, subito dopo il bip."} <button class="mini" data-act="copydiag">📋 Copia diagnosi per Claude</button></div>`); return; }
   const cls=v.vote>=80?"ok":v.vote>=60?"mid":"low";
   const ok=new Set(v.okIdx||[]);
   const colored = v.wl ? `<p class="words vw">${v.wl.map((w,i)=>`<span class="${ok.has(i)?"ok":"miss"}">${esc(w)}</span>`).join(" ")}</p>` : "";
@@ -1763,7 +1777,7 @@ function vSettings(){
     <label><input type="checkbox" id="s-blind" ${st.blindLast?"checked":""}> Ultimo giro senza testo</label>
     ${HAS_MIC?`<label><input type="checkbox" id="s-judge" ${st.judge?"checked":""}> Voto automatico della mia voce durante lo shadowing (nessuna registrazione salvata)</label>
     ${SR?`<label><input type="checkbox" id="s-words" ${wordsOn()?"checked":""}> Riconosci anche le parole che dico${IS_IOS?" (su iPhone nell'ultimo giro di ogni frase; se interrompe l'audio si spegne da solo)":""}</label>`:""}
-    <div class="row" style="margin:6px 0"><button data-act="mictest">🎙 Prova il microfono</button></div><div id="mictest-out" class="small"></div>`:`<p class="small muted">Il voto della voce funziona nella versione sul telefono (GitHub Pages), non dentro claude.ai.</p>`}
+    <div class="row" style="margin:6px 0"><button data-act="mictest">🎙 Prova il microfono</button><button data-act="copydiag">📋 Copia diagnosi per Claude</button></div><div id="mictest-out" class="small"></div><textarea id="diagbox" hidden readonly style="font-size:12px;min-height:120px"></textarea>`:`<p class="small muted">Il voto della voce funziona nella versione sul telefono (GitHub Pages), non dentro claude.ai.</p>`}
     ${HAS_YT?`<label><input type="checkbox" id="s-orig" ${st.original?"checked":""}> Voci tech: usa l'audio originale di YouTube (altrimenti voce sintetica americana)</label>`:""}
     <label><input type="checkbox" id="s-unlock" ${st.unlockAll?"checked":""}> Sblocca tutte le unità (sconsigliato)</label>
     <div class="row" style="margin-top:10px"><button class="pri" data-act="ssave">Salva</button><button data-act="stest">▶ Prova voce</button></div>
@@ -1834,6 +1848,7 @@ function cur(){ const v=view(); return (v==="sentgo"||v==="nwordgo") ? pCur() : 
 const ACTS={
   listen:()=>{ stopAll(); const my=runId; setPhase("Ascolto…"); play(cur(), +S.settings.rate, my).then(()=>{ if(my===runId) setPhase(""); }); },
   slow:()=>{ track(cur(),"slow"); stopAll(); const my=runId; setPhase("Ascolto lento…"); play(cur(), 0.7, my).then(()=>{ if(my===runId) setPhase(""); }); },
+  copydiag:()=>copyDiag(),
   shadow:()=>{ track(cur(),"shadows"); if(judgeOn()){ captureCtx(); mic().catch(()=>{}); } shadowLoop(cur()); },
   mictest:()=>micTest(),
   stop:()=>stopAll(),
