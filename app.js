@@ -1008,12 +1008,30 @@ async function copySummary(){
   catch(e){ if(box){ box.hidden=false; box.value=t; box.focus(); box.select(); } toast("Seleziona il testo e copialo."); }
   if(box && box.hidden){ box.value=t; }
 }
+/* Backup di fine sessione: un web app non può scrivere da solo su iCloud, quindi dopo ogni giorno di studio
+   la home propone il salvataggio con un tocco (foglio di condivisione di iPhone → «Salva su File»). */
+const hasProgress = () => Object.keys(S.cards).length || Object.values(S.prog).some(p=>p.b>0) || Object.keys(S.wcards||{}).length;
+function backupCard(){
+  if(HOST!=="web" || SYNC.gh || !hasProgress() || S.lastBackup===dayKey()) return "";
+  const last=S.lastBackup ? new Date(S.lastBackup).toLocaleDateString("it-IT") : "mai";
+  return `<div class="card daily row" style="justify-content:space-between;gap:10px"><span>💾 <b>Salva i progressi di oggi</b><br><span class="small muted">Ultimo backup: ${last}. Tocca, poi «Salva su File» → iCloud Drive. Per ripristinare: Impostazioni → Importa backup.</span></span><button class="pri" data-act="backupnow">Salva</button></div>`;
+}
+async function backupNow(){
+  const name=`shadowing-backup-${dayKey()}.json`, text=JSON.stringify(S,null,1);
+  const done=()=>{ S.lastBackup=dayKey(); save(); toast("Backup salvato."); if(view()==="home") render(); };
+  try{
+    const f=new File([text], name, { type:"application/json" });
+    if(navigator.canShare && navigator.canShare({ files:[f] })){ await navigator.share({ files:[f], title:"Backup Shadowing" }); done(); return; }
+  }catch(e){ if(e && e.name==="AbortError") return; }
+  await download(name, text, "application/json"); done();
+}
 function vHome(){
   const kp=keepPlan(), total=Object.keys(SENT).length, learned=Object.keys(S.cards).filter(id=>SENT[id]).length, due=dueIds().length, nu=nextUnit(), nd=curTed(), others=UNITS.filter(u=>u.full && u!==nd);
   const lv=["TED","B1","B2","C1"].map(l=>{ const us=UNITS.filter(u=>u.level===l), t=us.reduce((a,u)=>a+u.s.length,0), d=us.reduce((a,u)=>a+unitLearned(u),0);
     return `<div class="stat"><span class="lvl ${l}">${l==="TECH"?"Voci tech":l==="TED"?"TED":l}</span> <span class="small muted">${d}/${t} frasi</span><div class="bar" style="margin-top:8px"><i style="width:${t?d/t*100:0}%"></i></div></div>`; }).join("");
   $("#app").innerHTML=`
   <h1>Oggi</h1>
+  ${backupCard()}
   ${coachCard()}
   ${typeof DAILY!=="undefined" && DAILY.focus?`<div class="card daily"><div class="tag">Programma del ${esc(new Date(DAILY.date).toLocaleDateString("it-IT"))}</div><p style="margin:.3em 0">${esc(DAILY.focus)}</p>${DAILY.tip?`<p class="small muted" style="margin:0">${esc(DAILY.tip)}</p>`:""}</div>`:""}
   <div class="grid">
@@ -1793,6 +1811,7 @@ const ACTS={
   ssave:()=>saveSettings(),
   stest:()=>{ saveSettings(); stopAll(); say("b2-03-1", "If I had known, I would have told you.", S.settings.rate, true); },
   ics:()=>ics(),
+  backupnow:()=>backupNow(),
   export:()=>download(`shadowing-backup-${dayKey()}.json`, JSON.stringify(S,null,1), "application/json"),
   reset:b=>{ if(!armed(b,"Confermi? Tocca di nuovo per cancellare tutto")) return; S=clone(DEFAULTS); save(); render(); toast("Progressi azzerati."); },
   go:b=>go(b.dataset.to),
