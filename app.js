@@ -873,7 +873,8 @@ function render(){
   stopAll(); if(!(NAV.v==="learn" || NAV.v==="review" || NAV.v==="sentgo" || NAV.v==="nwordgo")) releaseMic();
   const [v,arg]=parts();
   const sy=document.getElementById("sync"); if(sy) sy.textContent=SYNC.status;
-  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on", a.dataset.v===v || (v==="sentgo"||v==="keep"||v==="keepgo") && a.dataset.v==="sent" || (v==="nwordgo"||v==="words") && a.dataset.v==="nword" || (v==="unit"||v==="learn") && a.dataset.v==="path"));
+  document.body.dataset.v = (v==="sentgo"||v==="keep"||v==="keepgo") ? "sent" : (v==="nwordgo"||v==="words") ? "nword" : (v==="unit"||v==="learn"||v==="cum"||v==="first"||v==="quiz"||v==="gram"||v==="cloze"||v==="full") ? "path" : v;
+  document.querySelectorAll("#nav a, .top .ico").forEach(a=>a.classList.toggle("on", a.dataset.v===v || (v==="sentgo"||v==="keep"||v==="keepgo") && a.dataset.v==="sent" || (v==="nwordgo"||v==="words") && a.dataset.v==="nword" || (v==="unit"||v==="learn") && a.dataset.v==="path"));
   const n=dueIds().length; $("#due-badge").textContent = n||"";
   const views={ relisten:()=>{ $("#app").innerHTML=`<p class="small"><a href="#" data-act="go" data-to="review">← Ripasso</a></p>${relistenHTML()||"<p class='muted'>Nessun pezzo completato ancora.</p>"}`; }, quiz:vQuiz, gram:vGram, first:vFirst, cloze:vCloze, cum:vCum, full:vFull, stats:vStats, home:vHome, path:vPath, unit:vUnit, learn:vLearnStart, review:vReviewStart, sent:vSent, sentgo:vSentGo, nword:vNword, nwordgo:vNwordGo, keep:vSent, keepgo:vSentGo, words:vNwordGo, yt:vYT, settings:vSettings };
   (views[v]||vHome)(arg);
