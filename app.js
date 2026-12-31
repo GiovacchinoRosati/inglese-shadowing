@@ -278,7 +278,7 @@ function getBuf(name){
   bufs[name].catch(()=>{ delete bufs[name]; });
   return bufs[name];
 }
-function prefetch(it){ if(!it || !audioCtx()) return; if(hasOrig(it)) prefetchOrig(it.unit, it.x.ot, it.x.oe); if(HAS_NEURAL && S.settings.neural && AUDIO[it.id]) getBuf(AUDIO[it.id][0]).catch(()=>{}); }
+function prefetch(it){ if(!it || !audioCtx()) return; if(hasOrig(it)){ if(typeof OCLIP!=="undefined" && OCLIP[it.id]) getBuf("c/o_"+it.id).catch(()=>{}); else prefetchOrig(it.unit, it.x.ot, it.x.oe); } if(HAS_NEURAL && S.settings.neural && AUDIO[it.id]) getBuf(AUDIO[it.id][0]).catch(()=>{}); }
 function stopNeural(){ if(curSrc){ try{ curSrc.onended=null; curSrc.stop(); }catch(e){} curSrc=null; } curPlay=null; }
 let curPlay=null, lastRef=null; // { t0 (tempo del contesto audio all'avvio), st, en } per mostrare l'avanzamento
 async function playRange(name, st, en, my, base=0){
@@ -428,6 +428,8 @@ async function playSegment(seg, rate, my){
 const useOriginal = it => HAS_YT && ((it.type==="yt") || (it.tech && it.start!=null && S.settings.original));
 async function play(it, rate, my){
   track(it,"plays");
+  // Clip della sola frase (pochi KB): su iPhone decodificare il pezzo da 5 minuti può fallire o metterci troppo.
+  if(hasOrig(it) && S.settings.original && rate>=0.85 && typeof OCLIP!=="undefined" && OCLIP[it.id]){ const d=await playRange("c/o_"+it.id, 0, OCLIP[it.id], my, it.x.ot); if(d>=0) return d; if(my!==runId) return 0; }
   if(hasOrig(it) && S.settings.original && rate>=0.85){ const d=await playTimeline(it.unit, it.x.ot, it.x.oe, my); if(d>=0) return d; toast("Audio originale non caricato: uso la voce chiara."); }
   return useOriginal(it) ? playSegment(it, rate, my) : say(it.id, it.en, rate, !!it.tech);
 }
@@ -1272,7 +1274,6 @@ function vFirst(uid){
     <div class="row">${[[2,"Quasi tutto"],[1,"Metà"],[0,"Poco"]].map(([v,l])=>`<button class="${f.r0===v?"on-ok":""}" data-act="firstrate" data-v="${v}">${l}</button>`).join("")}</div>
     <p class="small muted" style="margin:.6em 0 0">È il punto di partenza: alla fine della giornata lo confronti con il riascolto.</p>
   </div>`;
-  prefetchOrig(u, a, a+1);
 }
 /* Passo 3: comprensione all'ascolto — completa le parole mancanti (generato dalle frasi del pezzo). */
 function clozeItems(u,k){
@@ -1353,8 +1354,7 @@ function vCum(arg){
   <div class="row"><button class="mini" data-act="cumtx">📄 Mostra la trascrizione</button></div>
   <div class="ftx" id="cum-tx" hidden>${tx}</div>
   <p class="small muted">${u.src.orig?"Audio e trascrizione © TED, licenza CC BY-NC-ND 4.0.":"Video ufficiale tramite player YouTube."}</p>`;
-  if(u.src.parts) prefetchOrig(u, 0, 1);
-  else if(HAS_YT) ensurePlayer().then(p=>p.cueVideoById({ videoId:u.src.yt, startSeconds:Math.floor(u.full[0][2]) })).catch(()=>{});
+  if(!u.src.parts && HAS_YT) ensurePlayer().then(p=>p.cueVideoById({ videoId:u.src.yt, startSeconds:Math.floor(u.full[0][2]) })).catch(()=>{});
 }
 async function cumPlay(from){
   if(!CUM) return; const { u, k }=CUM, end=CUM.end ?? u.full[k][3];
