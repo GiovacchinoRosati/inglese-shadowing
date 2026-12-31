@@ -1572,38 +1572,106 @@ function grammarOf(u,k){
   return spread(capped,N);
 }
 const hintOf = t => t.split(/\s+/).map(w=>w.replace(/[A-Za-z]/g,(c,i)=>i===w.search(/[A-Za-z]/)?c:"_")).join(" ");
+/* ----- Grammatica del pezzo, a missioni: per ogni struttura del pezzo (massimo 4)
+   1 Scopri: formula + esempi del talk evidenziati, con la voce originale, e una domanda sul significato
+   2 Ripeti: shadowing con voto della frase del talk che la contiene
+   3 Usala: una frase di lavoro con la stessa struttura, dall'italiano all'inglese, poi shadowing
+   4 Prova: scrivi la struttura che manca in un'altra frase del pezzo, ascoltandola ----- */
+const GFORM={ modpast:"must / might / could / should / would + have + participio", ppc:"have / has + been + verbo-ing", pastperf:"had + participio", pp:"have / has + participio", passive:"be (is / was / been…) + participio",
+  cond:"would + verbo base", if:"if + condizione , risultato", going:"am / is / are + going to + verbo", will:"will + verbo base", deduz:"must / might / can't + be", oblig:"must / have to / should / need to + verbo",
+  poss:"might / may + verbo base", can:"can / could + verbo base", usedto:"used to + verbo base", pastcont:"was / were + verbo-ing", prescont:"am / is / are + verbo-ing", rel:"nome + who / which / that + frase", comp:"-er / more … than · the -est / the most", ger:"preposizione o verbo + verbo-ing" };
+const GQ={
+  pp:{ q:"«We have built a robot»: quando è successo?", o:["Non lo dice: conta il risultato oggi","Ieri, in un momento preciso","Sta succedendo adesso"], a:0 },
+  ppc:{ q:"«I've been working on robots for ten years»: lavora ancora sui robot?", o:["Sì, è iniziato 10 anni fa e continua","No, ha smesso 10 anni fa","Inizierà fra 10 anni"], a:0 },
+  pastperf:{ q:"«When I arrived, the robot had already started»: cosa è successo prima?", o:["Il robot è partito","Io sono arrivato","Sono successi insieme"], a:0 },
+  passive:{ q:"«The bridge was inspected by a drone»: chi ha fatto l'ispezione?", o:["Il drone","Il ponte","Non si sa"], a:0 },
+  cond:{ q:"«A robot would help us»: è un fatto o un'ipotesi?", o:["Un'ipotesi: aiuterebbe","Un fatto: ci aiuta","Un ordine: aiutaci"], a:0 },
+  if:{ q:"Quale frase è corretta?", o:["If it rains, we will stop the drone","If it will rain, we stop the drone","If it would rain, we will stop"], a:0 },
+  going:{ q:"«We're going to test it next week»: che cosa esprime?", o:["Un'intenzione già decisa","Una decisione presa adesso","Un'abitudine"], a:0 },
+  will:{ q:"«OK, I'll call the client»: quando è stata presa la decisione?", o:["In questo momento","Settimane fa, è un piano","Non c'è decisione"], a:0 },
+  deduz:{ q:"«That must be the new sensor»: che cosa significa must qui?", o:["Sono quasi sicuro che sia","È obbligatorio che sia","Forse è"], a:0 },
+  oblig:{ q:"«You don't have to come»: che cosa significa?", o:["Non è necessario che tu venga","Non devi venire, è vietato","Devi venire per forza"], a:0 },
+  poss:{ q:"«It might rain tomorrow»: quanto è probabile?", o:["Possibile, non sicuro","Sicuro","Impossibile"], a:0 },
+  can:{ q:"«Could you send me the report?»: che cos'è could qui?", o:["Una richiesta cortese","Un passato: potevi","Un obbligo"], a:0 },
+  usedto:{ q:"«We used to inspect bridges by hand»: lo fanno ancora a mano?", o:["No, era un'abitudine del passato","Sì, sempre","Non l'hanno mai fatto"], a:0 },
+  pastcont:{ q:"«I was walking when the robot fell»: che cosa era in corso?", o:["Io stavo camminando","Il robot stava cadendo","Niente, sono due fatti brevi"], a:0 },
+  prescont:{ q:"«We're testing a new robot this month»: che cosa esprime?", o:["Un'azione in corso in questo periodo","Un'abitudine di sempre","Un fatto concluso"], a:0 },
+  rel:{ q:"«The engineer who designed it»: a chi si riferisce who?", o:["All'ingegnere","Al progetto","A chi parla"], a:0 },
+  comp:{ q:"Quale frase è corretta?", o:["This robot is faster than the old one","This robot is more fast than the old one","This robot is fastest than the old one"], a:0 },
+  ger:{ q:"Quale frase è corretta?", o:["We're thinking about using drones","We're thinking about use drones","We're thinking about to use drones"], a:0 },
+  modpast:{ q:"«They should have tested it»: l'hanno testato?", o:["No: avrebbero dovuto, ma non l'hanno fatto","Sì, l'hanno testato","Lo testeranno"], a:0 }
+};
+const gramOf = k => GRAM.find(g=>g.k===k);
+const markStruct = (en,a,z) => `${esc(en.slice(0,a))}<mark class="gm">${esc(en.slice(a,z))}</mark>${esc(en.slice(z))}`;
+function gramPlan(u,k){
+  const all=[]; for(const id of blockIds(u,k)){ const m=gramMatch(SENT[id].en); if(m) all.push({ id, ...m }); }
+  const by={}; all.forEach(e=>(by[e.g.k]||(by[e.g.k]=[])).push(e));
+  const prio=k2=>GRAM.findIndex(g=>g.k===k2);
+  // le strutture più presenti nel pezzo; a parità, la più avanzata
+  const keys=Object.keys(by).sort((p,q)=>by[q].length-by[p].length || prio(p)-prio(q)).slice(0,4);
+  const work=SLIST();
+  return keys.map(key=>{ const ex=by[key], g=gramOf(key);
+    const shadow = ex.slice().sort((p,q)=>SENT[p.id].en.length-SENT[q.id].en.length)[Math.floor((ex.length-1)/2)];
+    const test = ex.find(e=>e.id!==shadow.id) || shadow;
+    const w = work.filter(s=>s.it && g.re.test(s.en)).sort((p,q)=>(q.unit===u)-(p.unit===u))[0] || null;
+    return { k:key, g, ex:ex.slice(0,3), shadow, test, work:w };
+  });
+}
+let G=null;
 function vGram(uid){
   const u=UNITS[unitIdx(uid)]; if(!u || !u.full){ go("path"); return; }
-  const k=tedState(u).k, items=grammarOf(u,k);
-  const html=items.map((e,n)=>{ const x=SENT[e.id], en=x.en, want=en.slice(e.a,e.z), gu=e.g.unit?UNITS[unitIdx(e.g.unit)]:null;
-    return `<div class="card gx">
-      <div class="row" style="justify-content:space-between"><span class="small muted">Frase ${n+1} di ${items.length} · ${clock(x.x.ot)}</span><span class="tag" style="margin:0">${esc(e.g.name)}</span></div>
-      <p class="czs" style="margin:8px 0">${esc(en.slice(0,e.a))}<input class="czin gin" data-n="${n}" size="${Math.max(6,want.length+1)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(en.slice(e.z))}</p>
-      <div class="small muted">Aiuto: <code>${esc(hintOf(want))}</code> (${want.split(/\s+/).length} parol${want.split(/\s+/).length>1?"e":"a"})</div>
-      <div class="row" style="margin-top:6px"><button class="mini" data-act="gplay" data-n="${n}">▶ Originale</button><button class="mini" data-act="gslow" data-n="${n}">🐢 Lenta</button><button class="mini" data-act="gita" data-n="${n}">🇮🇹 Traduzione</button></div>
-      <div class="it small" id="gita-${n}" hidden>${esc(x.it)}</div>
-      <details class="small" style="margin-top:6px"><summary>Perché questa struttura</summary><p style="margin:.4em 0">${esc(e.g.why)}</p>${gu?`<p style="margin:0"><a href="#" data-act="go" data-to="unit/${gu.id}">Unità completa: ${esc(gu.title)}</a></p>`:""}</details>
-    </div>`; }).join("");
-  CUM={ u, k, gram:items };
-  $("#app").innerHTML=`
-  <p class="small"><a href="#" data-act="go" data-to="unit/${u.id}">← ${esc(u.title.split(" · ")[0])}</a></p>
-  <h1>Grammatica del pezzo ${k+1}</h1>
-  <p class="muted">Le frasi del pezzo nell'ordine del discorso. In ognuna manca la struttura grammaticale indicata: ascolta l'originale e scrivila. L'aiuto mostra la prima lettera di ogni parola.</p>
-  ${html || `<p class="muted">Nessuna struttura riconosciuta in questo pezzo.</p>`}
-  ${items.length?`<div class="row"><button class="pri" data-act="gcheck">Correggi</button></div><div id="gout"></div>`:""}`;
+  const k=tedState(u).k;
+  if(!G || G.u!==u || G.k!==k) G={ u, k, plan:gramPlan(u,k), i:0, step:0, ok:0, tot:0, wrong:{}, ans:null, shown:false };
+  CUM={ u, k };
+  renderG();
 }
-function gramCheck(){
-  const { u, k, gram }=CUM; let ok=0; const wrong={};
-  const norm2=v=>v.toLowerCase().replace(/[’]/g,"'").replace(/[^a-z' ]/g," ").replace(/\s+/g," ").trim();
-  gram.forEach((e,n)=>{ const inp=document.querySelector(`.gin[data-n="${n}"]`), want=SENT[e.id].en.slice(e.a,e.z);
-    const good = norm2(inp.value)===norm2(want) || (norm2(want).length>=8 && lev(norm2(inp.value),norm2(want))<=1);
-    if(good) ok++; else wrong[e.g.name]=(wrong[e.g.name]||0)+1;
-    inp.classList.toggle("ok",good); inp.classList.toggle("bad",!good);
-    if(!good && !inp.disabled){ inp.insertAdjacentHTML("afterend",` <span class="czfix">${esc(want)}</span>`); inp.disabled=true; } });
-  const pct=gram.length?Math.round(ok/gram.length*100):0, f=fullOf(u.id); f[k]=Object.assign(f[k]||{}, { gram:pct, gramWrong:wrong }); markActivity(); save();
-  const w=Object.entries(wrong).sort((a,b)=>b[1]-a[1]);
-  $("#gout").innerHTML=`<div class="card"><b>${pct}%</b> (${ok} su ${gram.length}).${w.length?` <span class="small">Da rivedere: ${w.map(([n,c])=>`${esc(n)} ×${c}`).join(", ")}. Apri «Perché questa struttura» sotto le frasi sbagliate.</span>`:""}
-    <div class="row" style="margin-top:8px"><a class="btn pri" href="#" data-act="go" data-to="cloze/${u.id}">✍ Avanti: comprensione</a></div></div>`;
+const G_STEPS=["🔎 Scopri","🔁 Ripeti","💼 Usala","✍ Prova"];
+function gItem(){ if(!G) return null; const m=G.plan[G.i]; if(!m) return null;
+  if(G.step===1) return SENT[m.shadow.id];
+  if(G.step===2 && m.work) return m.work;
+  return null; }
+function renderG(){
+  stopAll();
+  const { u, k, plan }=G, back=`<p class="small"><a href="#" data-act="go" data-to="unit/${u.id}">← ${esc(u.title.split(" · ")[0])}</a> · Grammatica del pezzo ${k+1}</p>`;
+  if(!plan.length){ $("#app").innerHTML=`${back}<div class="card"><p>Nessuna struttura riconosciuta in questo pezzo.</p><a class="btn pri" href="#" data-act="go" data-to="cloze/${u.id}">✍ Avanti: comprensione</a></div>`; return; }
+  if(G.i>=plan.length) return gSummary(back);
+  const m=plan[G.i], g=m.g;
+  const dots=`<div class="gsteps">${plan.map((p,i)=>`<span class="gdot ${i<G.i?"done":i===G.i?"now":""}">${i+1}</span>`).join("")}<span class="small muted" style="margin-left:6px">struttura ${G.i+1} di ${plan.length}</span></div>
+    <div class="gtabs">${G_STEPS.map((s,i)=>`<span class="${i<G.step?"done":i===G.step?"now":""}">${s}</span>`).join("")}</div>`;
+  const head=`<div class="gform"><div class="small" style="opacity:.85">${esc(g.name)}</div><div class="gf">${esc(GFORM[m.k]||"")}</div></div>`;
+  let body="";
+  if(G.step===0){ const q=GQ[m.k];
+    body=`${head}<p class="small muted" style="margin:6px 0 2px">Nel talk (tocca ▶ e ascolta come suona):</p>
+      ${m.ex.map(e=>{ const x=SENT[e.id]; return `<div class="gex"><button class="mini" data-act="gsay" data-id="${e.id}">▶</button><div><div class="gen">${markStruct(x.en,e.a,e.z)}</div><div class="small muted">${esc(x.it||"")}</div></div></div>`; }).join("")}
+      <div class="note small"><b>Che cosa fa:</b> ${esc(g.why)}</div>
+      ${q?`<h3 style="margin:14px 0 6px">${esc(q.q)}</h3><div class="qopts">${seedShuffle(q.o.length,q.q).map(o=>`<button class="qopt ${G.ans==null?"":o===q.a?"on-ok":o===G.ans?"on-bad":""}" data-act="gq" data-o="${o}" ${G.ans!=null?"disabled":""}>${esc(q.o[o])}</button>`).join("")}</div>`:""}
+      ${!q||G.ans!=null?`<div class="row" style="margin-top:12px"><button class="pri" data-act="gnext">🔁 Avanti: ripetila</button></div>`:""}`;
+  } else if(G.step===1){ const x=SENT[m.shadow.id];
+    body=`${head}<p class="muted" style="margin:8px 0 4px">Ripeti la frase del talk con la voce originale. Spingi le parole evidenziate: sono la struttura.</p>
+      <div id="en-text" class="big">${markStruct(x.en,m.shadow.a,m.shadow.z)}</div><div class="it" id="it-text" hidden>${esc(x.it||"")}</div>
+      ${controls(true)}<div class="row" style="margin-top:10px"><button class="pri" data-act="gnext">${m.work?"💼 Avanti: usala al lavoro":"✍ Avanti: prova"}</button></div>`;
+  } else if(G.step===2){ const w=m.work, mm=w.en.match(g.re);
+    body=`${head}<p class="muted" style="margin:8px 0 4px">Ora tocca a te, in una frase di lavoro con la stessa struttura.</p>
+      <div class="it-big">🇮🇹 ${esc(w.it)}</div>
+      ${G.shown?`<div id="en-text" class="big">${mm?markStruct(w.en,mm.index,mm.index+mm[0].length):esc(w.en)}</div><div class="it" id="it-text" hidden>${esc(w.it)}</div>${controls(true)}
+        <div class="row" style="margin-top:10px"><button class="pri" data-act="gnext">✍ Avanti: prova</button></div>`
+      :`<p class="small muted">Dilla in inglese ad alta voce usando <b>${esc(GFORM[m.k]||g.name)}</b>, poi controlla.</p><button class="pri" data-act="greveal">Mostra e ascolta</button>`}`;
+  } else { const e=m.test, x=SENT[e.id], want=x.en.slice(e.a,e.z);
+    body=`${head}<p class="muted" style="margin:8px 0 4px">Un'altra frase del pezzo: ascoltala e scrivi la struttura che manca.</p>
+      <p class="czs" style="margin:8px 0">${esc(x.en.slice(0,e.a))}<input class="czin gin" id="gin" size="${Math.max(6,want.length+1)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(x.en.slice(e.z))}</p>
+      <div class="small muted">Aiuto: <code>${esc(hintOf(want))}</code></div>
+      <div class="row" style="margin-top:8px"><button class="mini" data-act="gsay" data-id="${e.id}">▶ Originale</button><button class="mini" data-act="gsayslow" data-id="${e.id}">🐢 Lenta</button><button class="pri" data-act="gtest">Controlla</button></div><div id="gtout"></div>`;
+  }
+  $("#app").innerHTML=`${back}${dots}<div class="card gcard">${body}</div>`;
+}
+function gSummary(back){
+  const { u, k, plan, ok, tot, wrong }=G, pct=tot?Math.round(ok/tot*100):0, f=fullOf(u.id);
+  f[k]=Object.assign(f[k]||{}, { gram:pct, gramWrong:wrong }); markActivity(); save();
+  const w=Object.keys(wrong);
+  $("#app").innerHTML=`${back}<div class="card daily"><h1>Grammatica fatta</h1>
+    <p><b>${pct}%</b> giuste (${ok} su ${tot}) su ${plan.length} strutture: ${plan.map(p=>esc(p.g.name)).join(" · ")}.</p>
+    ${w.length?`<p class="small">Da rivedere: ${w.map(esc).join(", ")}. Le frasi restano nei ripassi.</p>`:`<p class="small">Tutte a posto. Usane una oggi in una mail.</p>`}
+    <div class="row"><a class="btn pri" href="#" data-act="go" data-to="cloze/${u.id}">✍ Avanti: comprensione</a><button data-act="grestart">↺ Rifai</button></div></div>`;
 }
 
 /* ----- Sessione di apprendimento ----- */
@@ -1886,7 +1954,7 @@ function armed(b,label){
   setTimeout(()=>{ if(document.body.contains(b)){ delete b.dataset.armed; b.textContent=old; b.classList.remove("on"); } },4000);
   return false;
 }
-function cur(){ const v=view(); return (v==="sentgo"||v==="nwordgo") ? pCur() : v==="review" ? item(R.q[R.idx]) : item(L.ids[L.idx]); }
+function cur(){ const v=view(); return v==="gram" ? gItem() : (v==="sentgo"||v==="nwordgo") ? pCur() : v==="review" ? item(R.q[R.idx]) : item(L.ids[L.idx]); }
 const ACTS={
   listen:()=>{ stopAll(); const my=runId; setPhase("Ascolto…"); play(cur(), +S.settings.rate, my).then(()=>{ if(my===runId) setPhase(""); }); },
   slow:()=>{ track(cur(),"slow"); stopAll(); const my=runId; setPhase("Ascolto lento…"); play(cur(), 0.7, my).then(()=>{ if(my===runId) setPhase(""); }); },
@@ -1941,7 +2009,19 @@ const ACTS={
   czplay:b=>{ const it=CUM.cloze[+b.dataset.n], x=SENT[it.id]; stopAll(); playSentMedia(CUM.u, x, runId); },
   czslow:b=>{ const it=CUM.cloze[+b.dataset.n], x=SENT[it.id]; stopAll(); say(x.id, x.en, 0.7, true); },
   czcheck:()=>clozeCheck(),
-  gcheck:()=>gramCheck(),
+  gsay:b=>{ const x=SENT[b.dataset.id]; if(!x) return; stopAll(); play(x, 1, runId); },
+  gsayslow:b=>{ const x=SENT[b.dataset.id]; if(!x) return; stopAll(); say(x.id, x.en, 0.7, true); },
+  gq:b=>{ if(!G || G.ans!=null) return; const m=G.plan[G.i], q=GQ[m.k]; G.ans=+b.dataset.o; G.tot++; if(G.ans===q.a) G.ok++; else G.wrong[m.g.name]=1; markActivity(); save(); renderG(); },
+  gnext:()=>{ if(!G) return; const m=G.plan[G.i]; G.step++; if(G.step===2 && !m.work) G.step=3; if(G.step>3){ G.i++; G.step=0; G.ans=null; } G.shown=false; renderG(); window.scrollTo(0,0); },
+  greveal:()=>{ if(!G) return; G.shown=true; renderG(); const it=gItem(); if(it) play(it, +S.settings.rate, runId); },
+  gtest:()=>{ if(!G) return; const m=G.plan[G.i], e=m.test, want=SENT[e.id].en.slice(e.a,e.z), inp=$("#gin"); if(!inp || inp.disabled) return;
+    const n2=v=>v.toLowerCase().replace(/[’]/g,"'").replace(/[^a-z' ]/g," ").replace(/\s+/g," ").trim();
+    const good = n2(inp.value)===n2(want) || (n2(want).length>=8 && lev(n2(inp.value),n2(want))<=1);
+    G.tot++; if(good) G.ok++; else { G.wrong[m.g.name]=1; S.cards[e.id]=S.cards[e.id]||Object.assign(newCard(),{ due:Date.now() }); }
+    inp.classList.toggle("ok",good); inp.classList.toggle("bad",!good); inp.disabled=true; if(!good) inp.insertAdjacentHTML("afterend",` <span class="czfix">${esc(want)}</span>`);
+    markActivity(); save();
+    $("#gtout").innerHTML=`<div class="note small">${good?"✓ Giusto.":"✗ La struttura giusta è in verde."} ${G.i+1<G.plan.length?"":"Era l'ultima."}</div><div class="row"><button class="pri" data-act="gnext">${G.i+1<G.plan.length?"➜ Prossima struttura":"🏁 Risultato"}</button></div>`; },
+  grestart:()=>{ if(!G) return; const u=G.u; G=null; vGram(u.id); },
   gplay:b=>{ const e=CUM.gram[+b.dataset.n], x=SENT[e.id]; stopAll(); playSentMedia(CUM.u, x, runId); },
   cumgo:b=>{ go("cum/"+b.dataset.u); if(CUM) cumPlay(CUM.u.full[0][2]); },
   cumresume:()=>{ if(!CUM) return; const a0=CUM.a0 ?? CUM.u.full[0][2]; cumPlay(CUM.pos>a0+1 ? Math.max(a0,CUM.pos-2) : a0); },

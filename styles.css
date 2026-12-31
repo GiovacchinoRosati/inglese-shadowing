@@ -284,3 +284,21 @@ input[type=text],input[type=time],input[type=number],textarea,select{border-radi
 .lt{border-radius:6px;padding:1px 2px;cursor:pointer;transition:background .25s,color .25s;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .lt.past{color:var(--muted)}
 .lt.now{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 30%,transparent),color-mix(in srgb,var(--acc2) 30%,transparent));color:var(--ink);font-weight:600}
+/* Grammatica a missioni */
+body[data-v="gram"]{--acc:#8b5cf6;--acc2:#ec4899}
+.gsteps{display:flex;align-items:center;gap:6px;margin:4px 0 8px}
+.gdot{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-weight:800;font-size:13px;background:color-mix(in srgb,var(--acc) 12%,var(--card));color:var(--muted)}
+.gdot.now{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;box-shadow:0 4px 12px color-mix(in srgb,var(--acc) 40%,transparent)}
+.gdot.done{background:#22c55e;color:#fff}
+.gtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 10px}
+.gtabs span{text-align:center;font-size:12px;font-weight:800;padding:6px 2px;border-radius:999px;background:color-mix(in srgb,var(--acc) 8%,var(--card));color:var(--muted)}
+.gtabs span.now{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
+.gtabs span.done{color:#16a34a}
+.gform{border-radius:16px;padding:12px 14px;color:#fff;background:linear-gradient(135deg,#7c3aed,#ec4899 60%,#f97316)}
+.gform .gf{font-size:20px;font-weight:800;line-height:1.25;margin-top:2px}
+.gex{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px dashed var(--line)}
+.gex:first-of-type{border-top:0}
+.gen{font-family:var(--f-text);font-size:18px;font-weight:600;line-height:1.4}
+mark.gm{background:linear-gradient(180deg,transparent 45%,#fde047 45%);color:inherit;padding:0 2px;border-radius:3px;font-weight:800}
+.big mark.gm{background:linear-gradient(180deg,transparent 50%,#fde047 50%)}
+.micbadge{white-space:nowrap;padding:3px 8px;line-height:1.2}
