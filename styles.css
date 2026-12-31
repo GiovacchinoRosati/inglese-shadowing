@@ -302,3 +302,12 @@ body[data-v="gram"]{--acc:#8b5cf6;--acc2:#ec4899}
 mark.gm{background:linear-gradient(180deg,transparent 45%,#fde047 45%);color:inherit;padding:0 2px;border-radius:3px;font-weight:800}
 .big mark.gm{background:linear-gradient(180deg,transparent 50%,#fde047 50%)}
 .micbadge{white-space:nowrap;padding:3px 8px;line-height:1.2}
+/* Speak */
+body[data-v="speak"]{--acc:#e11d48;--acc2:#f97316}
+.sp-left{font-weight:800;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-radius:999px;padding:3px 12px}
+.sp-left.over{background:#64748b}
+.spbars{display:grid;gap:10px;margin:10px 0}
+.spbar .bar{margin:4px 0 2px}
+mark.gerr{background:color-mix(in srgb,#e11d48 18%,transparent);text-decoration:underline wavy #e11d48;text-underline-offset:3px;color:inherit;border-radius:3px}
+.tabs a{min-width:0}
+.tabs a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}

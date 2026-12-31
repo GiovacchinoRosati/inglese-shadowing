@@ -13,7 +13,7 @@ function micNote(){
 const HAS_YT = false; // niente YouTube: pubblicità e minuti non sincronizzabili. Audio originale solo da TED (file ufficiali).
 /* ---------------- Stato e persistenza ---------------- */
 const LS_KEY = "shadowing-en-v1";
-const DEFAULTS = { cards:{}, wcards:{}, scards:{}, wmiss:{}, yt:[], days:{}, dict:{}, comp:{}, miss:{}, ev:{}, full:{}, prog:{}, voice:{}, vhist:{},
+const DEFAULTS = { conv:[], cards:{}, wcards:{}, scards:{}, wmiss:{}, yt:[], days:{}, dict:{}, comp:{}, miss:{}, ev:{}, full:{}, prog:{}, voice:{}, vhist:{},
   settings:{ voice:"", neural:true, original:true, judge:true, rate:0.9, reps:3, gap:1.3, blindLast:true, unlockAll:false, remindTime:"19:00" } };
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function load(){
@@ -101,6 +101,7 @@ function mergeState(a,b){
   o.comp={...(b.comp||{}),...(a.comp||{})};
   o.ev=newer(a.ev,b.ev,e=>Object.values(e||{}).reduce((s,x)=>s+(typeof x==="number"?x:0),0));
   o.vhist=newer(a.vhist,b.vhist,h=>(h&&h.n)||0);
+  { const seen=new Set(), cv=[]; for(const h of [...(a.conv||[]),...(b.conv||[])]) if(h && !seen.has(h.at)){ seen.add(h.at); cv.push(h); } o.conv=cv.sort((x,y)=>x.at-y.at).slice(-400); }
   o.prog=newer(a.prog,b.prog,p=>(p&&p.b)||0);
   o.full={}; for(const uid of new Set([...Object.keys(a.full||{}),...Object.keys(b.full||{})])){ const fa=(a.full||{})[uid]||{}, fb=(b.full||{})[uid]||{};
     o.full[uid]=newer(fa,fb,x=>x&&typeof x==="object"?Object.keys(x).length:(x?1:0)); }
@@ -883,16 +884,16 @@ let NAV={ v:"home", arg:null };
 const parts = () => [NAV.v, NAV.arg];
 const view = () => NAV.v;
 function go(to){ const i=to.indexOf("/"); NAV = i<0 ? { v:to, arg:null } : { v:to.slice(0,i), arg:to.slice(i+1) }; render(); }
-const inSession = () => (NAV.v==="learn" && L) || (NAV.v==="review" && R && R.done>0) || ((NAV.v==="sentgo"||NAV.v==="nwordgo") && P && P.done>0);
+const inSession = () => (NAV.v==="speakgo" && C && C.res && C.res.length>0) || (NAV.v==="learn" && L) || (NAV.v==="review" && R && R.done>0) || ((NAV.v==="sentgo"||NAV.v==="nwordgo") && P && P.done>0);
 let L=null, R=null; // sessioni: apprendimento e ripasso
 function render(){
   stopAll(); if(!(NAV.v==="learn" || NAV.v==="review" || NAV.v==="sentgo" || NAV.v==="nwordgo")) releaseMic();
   const [v,arg]=parts();
   const sy=document.getElementById("sync"); if(sy) sy.textContent=SYNC.status;
-  document.body.dataset.v = (v==="sentgo"||v==="keep"||v==="keepgo") ? "sent" : (v==="nwordgo"||v==="words") ? "nword" : (v==="unit"||v==="learn"||v==="cum"||v==="first"||v==="quiz"||v==="gram"||v==="cloze"||v==="full") ? "path" : v;
-  document.querySelectorAll("#nav a, .top .ico").forEach(a=>a.classList.toggle("on", a.dataset.v===v || (v==="sentgo"||v==="keep"||v==="keepgo") && a.dataset.v==="sent" || (v==="nwordgo"||v==="words") && a.dataset.v==="nword" || (v==="unit"||v==="learn") && a.dataset.v==="path"));
+  document.body.dataset.v = (v==="sentgo"||v==="keep"||v==="keepgo") ? "sent" : (v==="nwordgo"||v==="words") ? "nword" : v==="speakgo" ? "speak" : (v==="unit"||v==="learn"||v==="cum"||v==="first"||v==="quiz"||v==="gram"||v==="cloze"||v==="full") ? "path" : v;
+  document.querySelectorAll("#nav a, .top .ico").forEach(a=>a.classList.toggle("on", a.dataset.v===v || (v==="sentgo"||v==="keep"||v==="keepgo") && a.dataset.v==="sent" || (v==="nwordgo"||v==="words") && a.dataset.v==="nword" || v==="speakgo" && a.dataset.v==="speak" || (v==="unit"||v==="learn") && a.dataset.v==="path"));
   const n=dueIds().length; $("#due-badge").textContent = n||"";
-  const views={ relisten:()=>{ $("#app").innerHTML=`<p class="small"><a href="#" data-act="go" data-to="review">← Ripasso</a></p>${relistenHTML()||"<p class='muted'>Nessun pezzo completato ancora.</p>"}`; }, quiz:vQuiz, gram:vGram, first:vFirst, cloze:vCloze, cum:vCum, full:vFull, stats:vStats, home:vHome, path:vPath, unit:vUnit, learn:vLearnStart, review:vReviewStart, sent:vSent, sentgo:vSentGo, nword:vNword, nwordgo:vNwordGo, keep:vSent, keepgo:vSentGo, words:vNwordGo, yt:vYT, settings:vSettings };
+  const views={ relisten:()=>{ $("#app").innerHTML=`<p class="small"><a href="#" data-act="go" data-to="review">← Ripasso</a></p>${relistenHTML()||"<p class='muted'>Nessun pezzo completato ancora.</p>"}`; }, quiz:vQuiz, gram:vGram, first:vFirst, cloze:vCloze, cum:vCum, full:vFull, stats:vStats, home:vHome, path:vPath, unit:vUnit, learn:vLearnStart, review:vReviewStart, speak:vSpeak, speakgo:vSpeakGo, sent:vSent, sentgo:vSentGo, nword:vNword, nwordgo:vNwordGo, keep:vSent, keepgo:vSentGo, words:vNwordGo, yt:vYT, settings:vSettings };
   (views[v]||vHome)(arg);
   window.scrollTo(0,0);
 }
@@ -1954,7 +1955,7 @@ function armed(b,label){
   setTimeout(()=>{ if(document.body.contains(b)){ delete b.dataset.armed; b.textContent=old; b.classList.remove("on"); } },4000);
   return false;
 }
-function cur(){ const v=view(); return v==="gram" ? gItem() : (v==="sentgo"||v==="nwordgo") ? pCur() : v==="review" ? item(R.q[R.idx]) : item(L.ids[L.idx]); }
+function cur(){ const v=view(); return v==="speakgo" ? speakItem() : v==="gram" ? gItem() : (v==="sentgo"||v==="nwordgo") ? pCur() : v==="review" ? item(R.q[R.idx]) : item(L.ids[L.idx]); }
 const ACTS={
   listen:()=>{ stopAll(); const my=runId; setPhase("Ascolto…"); play(cur(), +S.settings.rate, my).then(()=>{ if(my===runId) setPhase(""); }); },
   slow:()=>{ track(cur(),"slow"); stopAll(); const my=runId; setPhase("Ascolto lento…"); play(cur(), 0.7, my).then(()=>{ if(my===runId) setPhase(""); }); },
@@ -2050,6 +2051,8 @@ const ACTS={
   coachskip:b=>{ const u=UNITS[unitIdx(b.dataset.u)], f=fullOf(u.id); (f.rev||(f.rev={}))[b.dataset.k]="skip"; save(); render(); },
   drill:()=>{ const ids=aggregates().hardIds.slice(0,10); if(!ids.length) return; NAV={ v:"learn", arg:null }; L={ ids, idx:0, back:"stats", drill:true }; render(); }
 };
+if(typeof SPEAK_ACTS!=="undefined") Object.assign(ACTS, SPEAK_ACTS);
+
 /* iPhone: l'audio parte solo se il contesto è stato attivato dentro un tocco. Ogni tocco lo riattiva con un campione muto,
    così anche il primo «Mostra e ascolta» o 🔊 di Da ricordare suona (prima il contesto nasceva dopo il download e restava muto). */
 function unlockAudio(){ try{ const c=audioCtx(); if(!c || (c.state==="running" && unlockAudio.ok)) return; const s=c.createBufferSource(); s.buffer=c.createBuffer(1,1,22050); s.connect(c.destination); s.start(0); unlockAudio.ok=true; }catch(e){} }
