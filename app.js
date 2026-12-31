@@ -13,7 +13,7 @@ function micNote(){
 const HAS_YT = false; // niente YouTube: pubblicità e minuti non sincronizzabili. Audio originale solo da TED (file ufficiali).
 /* ---------------- Stato e persistenza ---------------- */
 const LS_KEY = "shadowing-en-v1";
-const DEFAULTS = { cards:{}, wcards:{}, yt:[], days:{}, dict:{}, comp:{}, miss:{}, ev:{}, full:{}, prog:{}, voice:{}, vhist:{},
+const DEFAULTS = { cards:{}, wcards:{}, scards:{}, wmiss:{}, yt:[], days:{}, dict:{}, comp:{}, miss:{}, ev:{}, full:{}, prog:{}, voice:{}, vhist:{},
   settings:{ voice:"", neural:true, original:true, judge:true, rate:0.9, reps:3, gap:1.3, blindLast:true, unlockAll:false, remindTime:"19:00" } };
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function load(){
@@ -88,6 +88,7 @@ function mergeState(a,b){
   o.days=maxMap(a.days,b.days); o.miss=maxMap(a.miss,b.miss);
   o.cards=newer(a.cards,b.cards,c=>(c&&(c.last||c.learned))||0);
   o.wcards=newer(a.wcards,b.wcards,c=>(c&&(c.last||c.learned))||0);
+  o.scards=newer(a.scards,b.scards,c=>(c&&(c.last||c.learned))||0); o.wmiss=newer(a.wmiss,b.wmiss,m=>(m&&m.at)||0);
   o.dict=newer(a.dict,b.dict,d=>(d&&d.n)||0); o.voice=newer(a.voice,b.voice,v=>(v&&v.n)||0);
   o.comp={...(b.comp||{}),...(a.comp||{})};
   o.ev=newer(a.ev,b.ev,e=>Object.values(e||{}).reduce((s,x)=>s+(typeof x==="number"?x:0),0));
@@ -673,9 +674,11 @@ function showVote(it, rep, v, tag){
     ${colored}${v.wl?`<div class="small muted">Verde: detta bene · rosso: non riconosciuta.</div>`:`<div class="small muted">${SR && wordsOn() && !srBroken && IS_IOS ? "Su iPhone le parole si controllano nell'ultimo giro: questo voto misura durata, pause e accenti." : SR && !wordsOn() ? "Riconoscimento parole spento (Impostazioni): il voto misura solo durata, pause e accenti." : srBroken ? "Riconoscimento parole spento per oggi: il voto misura solo durata, pause e accenti." : "Su questo telefono il riconoscimento delle parole non è disponibile: il voto misura solo durata, pause e accenti."}</div>`}
     ${tips.length?`<ul class="tips small">${tips.map(x=>`<li>${x}</li>`).join("")}</ul>`:""}
     ${v.said?`<div class="small muted">Ho capito: “${esc(v.said)}”</div>`:""}</div>`);
-  const r=S.voice[it.id]||(S.voice[it.id]={ n:0, best:0 });
-  if(r.first==null) r.first=v.vote;
-  r.n++; r.last=v.vote; r.best=Math.max(r.best,v.vote); r.words=v.words; r.rhythm=v.rhythm; r.ratio=v.ratio; r.at=Date.now();
+  if(SENT[it.id]){ const r=S.voice[it.id]||(S.voice[it.id]={ n:0, best:0 });
+    if(r.first==null) r.first=v.vote;
+    r.n++; r.last=v.vote; r.best=Math.max(r.best,v.vote); r.words=v.words; r.rhythm=v.rhythm; r.ratio=v.ratio; r.at=Date.now();
+    // parole importanti non riconosciute: entrano in «New words» come difficili
+    for(const w of new Set((v.missed||[]).map(x=>String(x).toLowerCase()))) if(!tooEasy(w)){ const m=(S.wmiss||(S.wmiss={}))[w]||(S.wmiss[w]={ n:0 }); m.n++; m.id=it.id; m.at=Date.now(); } }
   const hd=(S.vhist||(S.vhist={}))[dayKey()]||(S.vhist[dayKey()]={ n:0, sum:0, wn:0, w:0, rn:0, r:0, best:0 });
   hd.n++; hd.sum+=v.vote; hd.best=Math.max(hd.best,v.vote); if(v.words!=null){ hd.wn++; hd.w+=v.words; } if(v.rhythm!=null){ hd.rn++; hd.r+=v.rhythm; }
   markActivity(); save();
@@ -864,75 +867,119 @@ let NAV={ v:"home", arg:null };
 const parts = () => [NAV.v, NAV.arg];
 const view = () => NAV.v;
 function go(to){ const i=to.indexOf("/"); NAV = i<0 ? { v:to, arg:null } : { v:to.slice(0,i), arg:to.slice(i+1) }; render(); }
-const inSession = () => (NAV.v==="learn" && L) || ((NAV.v==="review"||NAV.v==="keepgo") && R && R.done>0);
+const inSession = () => (NAV.v==="learn" && L) || (NAV.v==="review" && R && R.done>0) || ((NAV.v==="sentgo"||NAV.v==="nwordgo") && P && P.done>0);
 let L=null, R=null; // sessioni: apprendimento e ripasso
 function render(){
-  stopAll(); if(!(NAV.v==="learn" || NAV.v==="review" || NAV.v==="keepgo")) releaseMic();
+  stopAll(); if(!(NAV.v==="learn" || NAV.v==="review" || NAV.v==="sentgo" || NAV.v==="nwordgo")) releaseMic();
   const [v,arg]=parts();
   const sy=document.getElementById("sync"); if(sy) sy.textContent=SYNC.status;
-  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on", a.dataset.v===v || (v==="keepgo"||v==="words") && a.dataset.v==="keep" || (v==="unit"||v==="learn") && a.dataset.v==="path"));
+  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on", a.dataset.v===v || (v==="sentgo"||v==="keep"||v==="keepgo") && a.dataset.v==="sent" || (v==="nwordgo"||v==="words") && a.dataset.v==="nword" || (v==="unit"||v==="learn") && a.dataset.v==="path"));
   const n=dueIds().length; $("#due-badge").textContent = n||"";
-  const views={ relisten:()=>{ $("#app").innerHTML=`<p class="small"><a href="#" data-act="go" data-to="review">← Ripasso</a></p>${relistenHTML()||"<p class='muted'>Nessun pezzo completato ancora.</p>"}`; }, quiz:vQuiz, gram:vGram, first:vFirst, cloze:vCloze, cum:vCum, full:vFull, stats:vStats, home:vHome, path:vPath, unit:vUnit, learn:vLearnStart, review:vReviewStart, keep:vKeep, keepgo:vKeepGo, words:vWordsGo, yt:vYT, settings:vSettings };
+  const views={ relisten:()=>{ $("#app").innerHTML=`<p class="small"><a href="#" data-act="go" data-to="review">← Ripasso</a></p>${relistenHTML()||"<p class='muted'>Nessun pezzo completato ancora.</p>"}`; }, quiz:vQuiz, gram:vGram, first:vFirst, cloze:vCloze, cum:vCum, full:vFull, stats:vStats, home:vHome, path:vPath, unit:vUnit, learn:vLearnStart, review:vReviewStart, sent:vSent, sentgo:vSentGo, nword:vNword, nwordgo:vNwordGo, keep:vSent, keepgo:vSentGo, words:vNwordGo, yt:vYT, settings:vSettings };
   (views[v]||vHome)(arg);
   window.scrollTo(0,0);
 }
 
 /* ---------------- Viste ---------------- */
-/* ----- Da ricordare: frasi chiave dei talk e parole importanti, con ripasso a intervalli ----- */
+/* ----- New sentences e New words: frasi di lavoro di tutti i giorni e parole difficili, allenate come lo shadowing -----
+   Ogni scheda: richiamo (dall'italiano), poi ascolto + shadowing con il voto della voce, poi la valutazione
+   che programma il ripasso a intervalli. Prima le cose dei talk già studiati e quelle che ti sono costate di più. */
 const KEEP_N=8;
-const keepSents = () => UNITS.filter(u=>u.full).flatMap(u=>u.s.map((x,i)=>[`${u.id}-${i+1}`,x]).filter(([id,x])=>x[3]&&x[3].key&&SENT[id]).map(([id])=>id));
+const studiedTalk = u => progOf(u).b>0 || u.s.some((_,i)=>shadowed(`${u.id}-${i+1}`));
 const WLIST = () => { const seen=new Set(), out=[];
   for(const w of [...(typeof WORDS!=="undefined"?WORDS:[]), ...UNITS.filter(u=>u.full).flatMap(u=>(u.words||[]).map(x=>({...x, u:u.id})))])
     if(UNITS.some(u=>u.id===w.u) && !seen.has(w.w)){ seen.add(w.w); out.push(w); }
   return out; };
 const blank = (text, w) => esc(text).replace(new RegExp(`\\b${w}\\b`,"i"), m=>"_".repeat(Math.max(4,m.length)));
-function wordEx(w){ const u=UNITS.find(u=>u.id===w.u); if(!u) return null; const re=new RegExp(`\\b${w.w}\\b`,"i"); const i=u.s.findIndex(x=>re.test(x[0])); return i<0?null:SENT[`${u.id}-${i+1}`]; }
-function keepQueue(ids, cards){ const end=addDays(1), due=ids.filter(id=>cards[id]&&cards[id].due<end).sort((a,b)=>cards[a].due-cards[b].due), fresh=ids.filter(id=>!cards[id]);
-  return [...due, ...fresh.slice(0, Math.max(0, KEEP_N-due.length))].slice(0, Math.max(KEEP_N, due.length)); }
-function keepPlan(){ const sids=keepSents(), wids=WLIST().map(w=>w.w), sc=S.cards, wc=S.wcards||{}, end=addDays(1);
-  return { sids, wids, sKnown:sids.filter(id=>sc[id]).length, wKnown:wids.filter(id=>wc[id]).length,
-    sDue:sids.filter(id=>sc[id]&&sc[id].due<end).length, wDue:wids.filter(id=>wc[id]&&wc[id].due<end).length }; }
+function wordEx(w){ const re=new RegExp(`\\b${w.w.replace(/[^a-z'-]/gi,"")}\\b`,"i");
+  if(w.sid && SENT[w.sid] && re.test(SENT[w.sid].en)) return SENT[w.sid];
+  for(const u of [UNITS.find(u=>u.id===w.u), ...UNITS.filter(u=>u.full)]){ if(!u) continue; const i=u.s.findIndex(x=>re.test(x[0])); if(i>=0) return SENT[`${u.id}-${i+1}`]; }
+  return null; }
 function hl(text, w){ return esc(text).replace(new RegExp(`\\b(${w})\\b`,"i"),"<b class=\"hlw\">$1</b>"); }
-function vKeep(){
-  const k=keepPlan(), wc=S.wcards||{};
-  const byTalk=UNITS.filter(u=>u.full).map(u=>{ const ids=k.sids.filter(id=>id.startsWith(u.id+"-")); if(!ids.length) return "";
-    return `<h3>${esc(shortName(u))}</h3>${ids.map(id=>{ const it=SENT[id], c=S.cards[id];
-      return `<div class="sent keepr"><div>${c?"✓ ":""}<b>${esc(it.en)}</b></div><div class="small muted">🇮🇹 ${esc(it.it)}</div>${it.x&&it.x.reuse?`<div class="small">💼 <i>${esc(it.x.reuse)}</i></div>`:""}</div>`; }).join("")}`; }).join("");
-  const words=WLIST().map(w=>{ const c=wc[w.w];
-    return `<div class="sent keepr"><div>${c?"✓ ":""}<b>${esc(w.w)}</b> <span class="small muted">— ${w.it?esc(w.it):"dal talk, nella frase"}</span> <button class="mini" data-act="sayw" data-w="${esc(w.w)}">🔊</button></div>${w.use?`<div class="small">💼 <i>${esc(w.use)}</i></div>`:(ex=>ex?`<div class="small">🎧 <i>${hl(ex.en,w.w)}</i></div>`:"")(wordEx(w))}</div>`; }).join("");
-  $("#app").innerHTML=`<h1>⭐ Da ricordare</h1>
-  <p class="muted">Le frasi più forti dei talk e le parole che contano, da riusare ogni giorno al lavoro. Ripasso a intervalli: ogni giorno ${KEEP_N} nuove più quelle in scadenza.</p>
-  <div class="card daily"><div class="row" style="justify-content:space-between;gap:10px">
-    <div><b>Frasi</b> <span class="small muted">${k.sKnown}/${k.sids.length} imparate${k.sDue?` · ${k.sDue} da ripassare oggi`:""}</span><br><span class="small muted">Vedi l'italiano, la dici in inglese, poi la ascolti con la voce originale e fai lo shadowing con il voto.</span></div>
-    <a class="btn pri" href="#" data-act="go" data-to="keepgo">🔁 Ripassa le frasi</a></div>
-  <div class="row" style="justify-content:space-between;gap:10px;margin-top:10px">
-    <div><b>Parole</b> <span class="small muted">${k.wKnown}/${k.wids.length} imparate${k.wDue?` · ${k.wDue} da ripassare oggi`:""}</span><br><span class="small muted">Vedi il significato, dici la parola, poi la senti dentro la frase del talk e in un esempio di lavoro.</span></div>
-    <a class="btn pri" href="#" data-act="go" data-to="words">🔤 Ripassa le parole</a></div></div>
-  <h2>Le frasi</h2><div class="card">${byTalk}</div>
-  <h2>Le parole</h2><div class="card">${words}</div>`;
+/* Frasi: la versione «per il tuo lavoro» di ogni frase chiave (voce chiara pre-generata), con la frase del talk come modello. */
+function SLIST(){
+  const out=[];
+  for(const u of UNITS.filter(u=>u.full)) u.s.forEach((x,i)=>{ const sid=`${u.id}-${i+1}`, e=x[3]||{};
+    if(!e.key || !e.reuse || !SENT[sid]) return;
+    const v=S.voice[sid], diff=(v&&v.best!=null?100-v.best:30) + ((S.cards[sid]||{}).lapses||0)*15;
+    out.push({ id:sid+"r", sid, en:e.reuse, it:(typeof REUSE_IT!=="undefined"&&REUSE_IT[e.reuse])||"", build:e.build||"", type:"tts", unit:u, studied:studiedTalk(u), diff }); });
+  return out; }
+/* Parole: quelle che non ti ha riconosciuto il microfono o che hai perso nei dettati (le tue difficoltà), più quelle scelte dai talk. */
+const tooEasy = w => w.length<4 || FUNC.has(w) || !/^[a-z][a-z'-]+$/.test(w);
+function NWLIST(){
+  const cur=WLIST(), byW=new Map(cur.map(w=>[w.w,{...w, n:0}]));
+  const add=(w,n,sid)=>{ w=String(w).toLowerCase(); if(tooEasy(w)) return; const o=byW.get(w) || { w, u:sid&&SENT[sid]?SENT[sid].unit.id:null, it:"", use:"", n:0, sid };
+    o.n+=n; if(!o.sid && sid) o.sid=sid; byW.set(w,o); };
+  for(const [w,o] of Object.entries(S.wmiss||{})) add(w, o.n||1, o.id);
+  for(const [w,n] of Object.entries(S.miss||{})) add(w, n, null);
+  return [...byW.values()].map(w=>{ const ex=wordEx(w); if(!ex) return null; const u=w.u||ex.unit.id; return { ...w, u, hard:w.n>0, studied:studiedTalk(UNITS.find(x=>x.id===u)) }; }).filter(Boolean); }
+/* Coda del giorno: prima i ripassi in scadenza, poi le nuove (max KEEP_N): difficili e dei talk studiati per prime. */
+function planQueue(list, cards, rank){ const end=addDays(1), due=list.filter(x=>cards[x.key]&&cards[x.key].due<end).sort((a,b)=>cards[a.key].due-cards[b.key].due), fresh=list.filter(x=>!cards[x.key]).sort(rank);
+  return [...due, ...fresh.slice(0, Math.max(0, KEEP_N-due.length))].map(x=>x.key); }
+const sRank = (a,b) => (b.studied-a.studied) || (b.diff-a.diff);
+const wRank = (a,b) => (b.hard-a.hard) || (b.n-a.n) || (b.studied-a.studied);
+function newPlan(){ const sl=SLIST().map(x=>({...x,key:x.id})), wl=NWLIST().map(x=>({...x,key:x.w})), sc=S.scards||{}, wc=S.wcards||{}, end=addDays(1);
+  return { sl, wl, sKnown:sl.filter(x=>sc[x.key]).length, wKnown:wl.filter(x=>wc[x.key]).length, wHard:wl.filter(x=>x.hard).length,
+    sDue:sl.filter(x=>sc[x.key]&&sc[x.key].due<end).length, wDue:wl.filter(x=>wc[x.key]&&wc[x.key].due<end).length }; }
+function vSent(){
+  const k=newPlan(), sc=S.scards||{};
+  const rows=k.sl.slice().sort((a,b)=>(!!sc[a.key])-(!!sc[b.key]) || sRank(a,b)).map(x=>`<div class="sent keepr"><div>${sc[x.key]?"✓ ":""}<b>${esc(x.en)}</b> <button class="mini" data-act="saysent" data-id="${esc(x.id)}">🔊</button></div>${x.it?`<div class="small muted">🇮🇹 ${esc(x.it)}</div>`:""}<div class="small muted">🎧 ${esc(shortName(x.unit))}${x.studied?"":" · talk non ancora studiato"}</div></div>`).join("");
+  $("#app").innerHTML=`<h1>🗣 New sentences</h1>
+  <p class="muted">Frasi da usare ogni giorno al lavoro, costruite sulle strutture dei talk. Come nello shadowing: le dici dall'italiano, le ascolti, le ripeti con il voto della voce, poi il ripasso a intervalli le riporta quando stai per dimenticarle. Ogni giorno ${KEEP_N} nuove più quelle in scadenza.</p>
+  <div class="card daily row" style="justify-content:space-between;gap:10px"><div><b>${k.sKnown}/${k.sl.length}</b> frasi avviate${k.sDue?` · <b>${k.sDue}</b> da ripassare oggi`:""}</div><a class="btn pri" href="#" data-act="go" data-to="sentgo">🔁 Allenati</a></div>
+  <div class="card">${rows||"<p class='muted'>Nessuna frase ancora.</p>"}</div>`;
 }
-function vKeepGo(){ R={ q:keepQueue(keepSents(), S.cards), idx:0, shown:false, done:0, keep:true }; renderReview(); }
-let W=null;
-/* Parole: voce chiara pre-generata (audio/words.mp3, suona anche con l'interruttore silenzioso); sintesi del telefono solo se manca. */
-const sayWord = w => say("w:"+w, w, 1, true);
-function vWordsGo(){ W={ q:keepQueue(WLIST().map(w=>w.w), S.wcards||(S.wcards={})), idx:0, shown:false, done:0 }; renderWord(); }
-function renderWord(){
+function vNword(){
+  const k=newPlan(), wc=S.wcards||{};
+  const row=w=>{ const ex=wordEx(w); return `<div class="sent keepr"><div>${wc[w.w]?"✓ ":""}<b>${esc(w.w)}</b> ${w.hard?`<span class="tag" style="margin:0">difficile ×${w.n}</span> `:""}<span class="small muted">${w.it?esc(w.it):""}</span> <button class="mini" data-act="sayw" data-w="${esc(w.w)}">🔊</button></div>${ex?`<div class="small">🎧 <i>${hl(ex.en,w.w)}</i></div>`:""}${w.use?`<div class="small">💼 <i>${esc(w.use)}</i></div>`:""}</div>`; };
+  const hard=k.wl.filter(w=>w.hard).sort(wRank), rest=k.wl.filter(w=>!w.hard).sort((a,b)=>(!!wc[a.w])-(!!wc[b.w]) || wRank(a,b));
+  $("#app").innerHTML=`<h1>🔤 New words</h1>
+  <p class="muted">Le parole che devi conoscere: prima quelle che nello shadowing il microfono non ti ha riconosciuto o che hai perso nei dettati, poi quelle importanti dei talk. Per ognuna: la richiami, la ripeti con il voto, la senti nella frase del talk e la alleni dentro la frase.</p>
+  <div class="card daily row" style="justify-content:space-between;gap:10px"><div><b>${k.wKnown}/${k.wl.length}</b> parole avviate · <b>${k.wHard}</b> difficili per te${k.wDue?` · <b>${k.wDue}</b> da ripassare oggi`:""}</div><a class="btn pri" href="#" data-act="go" data-to="nwordgo">🔁 Allenati</a></div>
+  ${hard.length?`<h2>Difficili per te</h2><div class="card">${hard.map(row).join("")}</div>`:`<p class="small muted">Le parole difficili compaiono qui da sole quando fai lo shadowing con il voto o i dettati.</p>`}
+  <h2>Dai talk</h2><div class="card">${rest.map(row).join("")}</div>`;
+}
+/* Sessione comune: P.items, P.idx, P.sub ("main" o "ctx" = frase del talk), P.shown. cur() restituisce l'elemento da allenare. */
+let P=null;
+function sentItem(key){ const x=SLIST().find(s=>s.id===key); return x; }
+function wordData(key){ return NWLIST().find(w=>w.w===key) || { w:key, it:"", use:"" }; }
+function pCur(){
+  if(!P) return null; const key=P.q[P.idx]; if(key==null) return null;
+  if(P.kind==="s"){ const x=sentItem(key); if(!x) return null; return P.sub==="ctx" ? SENT[x.sid] : x; }
+  const w=wordData(key), ex=wordEx(w);
+  return P.sub==="ctx" && ex ? ex : { id:"w:"+w.w, en:w.w, it:w.it||"", type:"tts" };
+}
+function vSentGo(){ const k=newPlan(); P={ kind:"s", q:planQueue(k.sl, S.scards||(S.scards={}), sRank), idx:0, shown:false, sub:"main", done:0 }; renderP(); }
+function vNwordGo(){ const k=newPlan(); P={ kind:"w", q:planQueue(k.wl, S.wcards||(S.wcards={}), wRank), idx:0, shown:false, sub:"main", done:0 }; renderP(); }
+function renderP(){
   stopAll();
-  if(W.idx>=W.q.length){ $("#app").innerHTML=`<div class="card"><h1>${W.done?"Parole ripassate":"Nessuna parola in scadenza"}</h1><p>${W.done?`${W.done} parole fatte. Prova a usarne due oggi in una mail o in riunione.`:"Torna domani."}</p><div class="row"><a class="btn pri" href="#" data-act="go" data-to="keep">⭐ Torna a Da ricordare</a></div></div>`; return; }
-  const w=WLIST().find(x=>x.w===W.q[W.idx]), ex=wordEx(w), c=S.wcards[w.w];
+  const back=P.kind==="s"?"sent":"nword", label=P.kind==="s"?"🗣 New sentences":"🔤 New words", cards=P.kind==="s"?S.scards:S.wcards;
+  if(P.idx>=P.q.length){ $("#app").innerHTML=`<div class="card"><h1>${P.done?"Allenamento completato":"Niente in scadenza"}</h1><p>${P.done?`${P.done} ${P.kind==="s"?"frasi":"parole"} fatte. Usane due oggi in una mail o in riunione.`:"Torna domani."}</p><div class="row"><a class="btn pri" href="#" data-act="go" data-to="${back}">← ${label}</a><a class="btn" href="#" data-act="go" data-to="home">Oggi</a></div></div>`; return; }
+  const key=P.q[P.idx], c=cards[key];
   const grades=[["Di nuovo","1 g",1],["Difficile",fmtDays(schedule(c||newCard(),2).interval),2],["Bene",fmtDays(schedule(c||newCard(),3).interval),3],["Facile",fmtDays(schedule(c||newCard(),4).interval),4]];
-  $("#app").innerHTML=`<p class="small"><a href="#" data-act="go" data-to="keep">← Esci</a> · 🔤 Parole · ${W.idx+1}/${W.q.length}</p>
-  <div class="card"><div class="tag">${esc(shortName(UNITS.find(u=>u.id===w.u)))}</div>
-    ${w.it?`<div class="it-big">🇮🇹 ${esc(w.it)}</div>`:""}
-    ${!W.shown && (!w.it) && ex?`<div class="big" style="font-size:1.15em">${blank(ex.en,w.w)}</div><div class="small muted">🇮🇹 ${esc(ex.it)}</div>`:""}
-    ${W.shown?`<div class="big">${esc(w.w)} <button class="mini" data-act="sayw" data-w="${esc(w.w)}">🔊</button></div>
-      ${ex?`<div class="note"><b>Nel talk:</b> ${hl(ex.en,w.w)}<br><span class="small muted">🇮🇹 ${esc(ex.it)}</span><br><button class="mini" data-act="sayex">▶ Ascolta la frase</button></div>`:""}
-      ${w.use?`<div class="note"><b>Al lavoro:</b> ${hl(w.use,w.w)} <button class="mini" data-act="sayuse">▶</button></div>`:""}
-      <h3>Ti è venuta la parola prima di vederla?</h3>
-      <div class="grades">${grades.map(g=>`<button class="g${g[2]}" data-act="wgrade" data-g="${g[2]}">${g[0]}<small>${g[1]}</small></button>`).join("")}</div>`
-    :`<p class="muted">${w.it?"Di' la parola inglese ad alta voce, poi controlla.":"Quale parola manca? Dilla ad alta voce, poi controlla."}</p><button class="pri" data-act="wreveal">Mostra e ascolta</button>`}
+  let front, after="";
+  if(P.kind==="s"){ const x=sentItem(key), t=SENT[x.sid];
+    front=`<div class="tag">${esc(shortName(x.unit))}</div><div class="it-big">🇮🇹 ${esc(x.it||t.it)}</div>${x.build?`<div class="small muted">Struttura: <i>${esc(x.build)}</i></div>`:""}`;
+    if(P.shown){ const it=pCur();
+      front+=`<div class="row" style="gap:6px;margin:8px 0"><button class="mini ${P.sub==="main"?"pri":""}" data-act="psub" data-s="main">💼 La frase di lavoro</button><button class="mini ${P.sub==="ctx"?"pri":""}" data-act="psub" data-s="ctx">🎧 La frase del talk (voce originale)</button></div>
+        <div id="en-text" class="big">${esc(it.en)}</div><div class="it" id="it-text" hidden>${esc(it.it||"")}</div>`;
+      after=P.sub==="main"?`<div class="note small">Modello dal talk: <i>${esc(t.en)}</i></div>`:""; } }
+  else { const w=wordData(key), ex=wordEx(w);
+    front=`${w.u?`<div class="tag">${esc(shortName(UNITS.find(u=>u.id===w.u)))}</div>`:""}${w.hard?`<span class="tag">difficile per te ×${w.n}</span>`:""}
+      ${w.it?`<div class="it-big">🇮🇹 ${esc(w.it)}</div>`:""}${!P.shown&&ex?`<div class="big" style="font-size:1.15em">${blank(ex.en,w.w)}</div><div class="small muted">🇮🇹 ${esc(ex.it)}</div>`:""}`;
+    if(P.shown){ const it=pCur();
+      front+=`<div class="row" style="gap:6px;margin:8px 0"><button class="mini ${P.sub==="main"?"pri":""}" data-act="psub" data-s="main">🔤 La parola</button>${ex?`<button class="mini ${P.sub==="ctx"?"pri":""}" data-act="psub" data-s="ctx">🎧 Dentro la frase del talk</button>`:""}</div>
+        <div id="en-text" class="big">${P.sub==="ctx"?hl(it.en,w.w):esc(it.en)}</div><div class="it" id="it-text" hidden>${esc(it.it||"")}</div>`;
+      after=w.use?`<div class="note small"><b>Al lavoro:</b> ${hl(w.use,w.w)} <button class="mini" data-act="sayuse">▶</button></div>`:""; } }
+  $("#app").innerHTML=`<p class="small"><a href="#" data-act="go" data-to="${back}">← Esci</a> · ${label} · ${P.idx+1}/${P.q.length}</p>
+  <div class="card">${front}
+    ${P.shown?`${controls(true)}${after}<h3>Ti è venuta prima di vederla?</h3><div class="grades">${grades.map(g=>`<button class="g${g[2]}" data-act="pgrade" data-g="${g[2]}">${g[0]}<small>${g[1]}</small></button>`).join("")}</div>`
+      :`<p class="muted">${P.kind==="s"?"Dilla in inglese ad alta voce, poi controlla.":w0hint(key)}</p><button class="pri" data-act="preveal">Mostra e ascolta</button>`}
   </div>`;
 }
+const w0hint = key => wordData(key).it ? "Di' la parola inglese ad alta voce, poi controlla." : "Quale parola manca? Dilla ad alta voce, poi controlla.";
+/* Parole: voce chiara pre-generata (audio/words.mp3); per le parole difficili senza file, la voce del telefono. */
+const sayWord = w => say("w:"+w, w, 1, true);
 
 /* ----- Coach locale: consiglio del giorno calcolato sul telefono, senza sincronizzazione ----- */
 const LAB=["poco","metà","quasi tutto"];
@@ -1026,7 +1073,7 @@ async function backupNow(){
   await download(name, text, "application/json"); done();
 }
 function vHome(){
-  const kp=keepPlan(), total=Object.keys(SENT).length, learned=Object.keys(S.cards).filter(id=>SENT[id]).length, due=dueIds().length, nu=nextUnit(), nd=curTed(), others=UNITS.filter(u=>u.full && u!==nd);
+  const kp=newPlan(), total=Object.keys(SENT).length, learned=Object.keys(S.cards).filter(id=>SENT[id]).length, due=dueIds().length, nu=nextUnit(), nd=curTed(), others=UNITS.filter(u=>u.full && u!==nd);
   const lv=["TED","B1","B2","C1"].map(l=>{ const us=UNITS.filter(u=>u.level===l), t=us.reduce((a,u)=>a+u.s.length,0), d=us.reduce((a,u)=>a+unitLearned(u),0);
     return `<div class="stat"><span class="lvl ${l}">${l==="TECH"?"Voci tech":l==="TED"?"TED":l}</span> <span class="small muted">${d}/${t} frasi</span><div class="bar" style="margin-top:8px"><i style="width:${t?d/t*100:0}%"></i></div></div>`; }).join("");
   $("#app").innerHTML=`
@@ -1046,7 +1093,8 @@ function vHome(){
     <ol class="steps">
       <li><b>Ripasso</b> — ${due? `${due} frasi da richiamare.` : "nessuna frase in scadenza."} ${due?`<a class="btn pri" href="#" data-act="go" data-to="review">Inizia ripasso</a>`:""}</li>
       <li><b>Talk TED</b> <span class="small muted">(scegli tu quale)</span>${tedList()}</li>
-      <li><b>⭐ Da ricordare</b> — ${kp.sDue+kp.wDue?`${kp.sDue} frasi e ${kp.wDue} parole da ripassare oggi`:`${kp.sKnown}/${kp.sids.length} frasi e ${kp.wKnown}/${kp.wids.length} parole imparate`} <a class="btn" href="#" data-act="go" data-to="keep">Apri</a></li>
+      <li><b>🗣 New sentences</b> — ${kp.sDue?`${kp.sDue} da ripassare oggi`:`${kp.sKnown}/${kp.sl.length} avviate`} <a class="btn" href="#" data-act="go" data-to="sentgo">Allenati</a></li>
+      <li><b>🔤 New words</b> — ${kp.wDue?`${kp.wDue} da ripassare oggi`:`${kp.wKnown}/${kp.wl.length} avviate`}${kp.wHard?` · ${kp.wHard} difficili per te`:""} <a class="btn" href="#" data-act="go" data-to="nwordgo">Allenati</a></li>
       <li><b>Grammatica</b> — ${nu? `<span class="lvl ${nu.level}">${nu.level}</span> ${esc(nu.title)} <a class="btn ${due?"":"pri"}" href="#" data-act="go" data-to="unit/${nu.id}">Apri</a>` : "percorso completato."}</li>
     </ol>
     <p class="small muted">Ritmo consigliato: prima il ripasso, poi il pezzo del giorno del talk TED (ascolto, shadowing, grammatica, comprensione, riascolto dall'inizio), e una unità di grammatica ogni 1-2 giorni. Le tue difficoltà sono in <a href="#" data-act="go" data-to="stats">Difficoltà</a>. Non aprire unità nuove se i ripassi arretrati superano 40 frasi.</p>
@@ -1512,7 +1560,7 @@ function vLearnStart(arg){
     L={ ids:[...ids, ...S.yt.filter(y=>y.unitId===u.id && !S.cards[y.id]).map(y=>y.id)], idx:first<0?0:first, unit:u, back:`unit/${u.id}` }; }
   renderLearn();
 }
-function controls(){
+function controls(noDict){
   return `  <div id="turn" class="turn idle" aria-live="polite"><span class="ti">●</span><span class="tl">${judgeOn()?"Premi «Shadowing»: ti dico io quando ascoltare e quando parlare":"Premi «Shadowing» per iniziare"}</span><span class="tm"><i></i></span></div>
   <div class="row">
     <button data-act="listen">▶ Ascolta</button>
@@ -1523,7 +1571,7 @@ function controls(){
     <button data-act="ita">🇮🇹 Traduzione</button>
   </div>
   ${micNote()}
-  <div class="row" style="margin-top:8px"><button data-act="dict">✍ Dettato</button></div>
+  ${noDict?"":`<div class="row" style="margin-top:8px"><button data-act="dict">✍ Dettato</button></div>`}
   <div id="dict-box" hidden>
     <label for="dict-in">Scrivi quello che senti (numeri in cifre; puoi riascoltare quante volte vuoi)</label>
     <textarea id="dict-in" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
@@ -1612,13 +1660,13 @@ function renderReview(){
   if(R.idx>=R.q.length){
     $("#app").innerHTML=`<div class="card"><h1>${R.done?"Ripasso completato":"Nessun ripasso in scadenza"}</h1>
       <p>${R.done?`${R.done} richiami fatti.`:"Torna domani, oppure apri una nuova unità."}</p>
-      <div class="row">${R.keep?`<a class="btn pri" href="#" data-act="go" data-to="keep">⭐ Torna a Da ricordare</a>`:""}${!R.keep&&nextUnit()?`<a class="btn pri" href="#" data-act="go" data-to="unit/${nextUnit().id}">Nuova unità</a>`:""}<a class="btn" href="#" data-act="go" data-to="home">Oggi</a></div></div>${relistenHTML()}`;
+      <div class="row">${nextUnit()?`<a class="btn pri" href="#" data-act="go" data-to="unit/${nextUnit().id}">Nuova unità</a>`:""}<a class="btn" href="#" data-act="go" data-to="home">Oggi</a></div></div>${relistenHTML()}`;
     $("#due-badge").textContent=dueIds().length||""; return;
   }
   const it=item(R.q[R.idx]), c=S.cards[it.id]||newCard();
   const grades=[["Di nuovo","1 g · ricomincia",1],["Difficile",fmtDays(schedule(c,2).interval),2],["Bene",fmtDays(schedule(c,3).interval),3],["Facile",fmtDays(schedule(c,4).interval),4]];
   $("#app").innerHTML=`
-  <p class="small"><a href="#" data-act="go" data-to="${R.keep?"keep":"home"}">← Esci</a> · ${R.keep?"⭐ Da ricordare · ":""}${R.idx+1}/${R.q.length}${UNITS.some(u=>u.full&&progOf(u).b>0)?` · <a href="#" data-act="relisten">🎧 Riascolta i talk</a>`:""}</p>
+  <p class="small"><a href="#" data-act="go" data-to="home">← Esci</a> · ${R.idx+1}/${R.q.length}${UNITS.some(u=>u.full&&progOf(u).b>0)?` · <a href="#" data-act="relisten">🎧 Riascolta i talk</a>`:""}</p>
   <div class="card">
     ${itemCard(it, R.shown)}
     <div class="it-big">🇮🇹 ${esc(it.it)}</div>
@@ -1779,14 +1827,14 @@ function armed(b,label){
   setTimeout(()=>{ if(document.body.contains(b)){ delete b.dataset.armed; b.textContent=old; b.classList.remove("on"); } },4000);
   return false;
 }
-function cur(){ return (view()==="review"||view()==="keepgo") ? item(R.q[R.idx]) : item(L.ids[L.idx]); }
+function cur(){ const v=view(); return (v==="sentgo"||v==="nwordgo") ? pCur() : v==="review" ? item(R.q[R.idx]) : item(L.ids[L.idx]); }
 const ACTS={
   listen:()=>{ stopAll(); const my=runId; setPhase("Ascolto…"); play(cur(), +S.settings.rate, my).then(()=>{ if(my===runId) setPhase(""); }); },
   slow:()=>{ track(cur(),"slow"); stopAll(); const my=runId; setPhase("Ascolto lento…"); play(cur(), 0.7, my).then(()=>{ if(my===runId) setPhase(""); }); },
   shadow:()=>{ track(cur(),"shadows"); if(judgeOn()){ captureCtx(); mic().catch(()=>{}); } shadowLoop(cur()); },
   mictest:()=>micTest(),
   stop:()=>stopAll(),
-  ita:()=>{ const t=$("#it-text"); if(t){ t.hidden=!t.hidden; if(!t.hidden){ const ev=evOf(cur().id); ev.ita=(ev.ita||0)+1; } } },
+  ita:()=>{ const t=$("#it-text"); if(t){ t.hidden=!t.hidden; if(!t.hidden && cur() && SENT[cur().id]){ const ev=evOf(cur().id); ev.ita=(ev.ita||0)+1; } } },
   blind:()=>{ const e=$("#en-text"); if(e){ const on=!e.classList.contains("blind"); if(!on) revealed(cur()); e.classList.toggle("blind",on); if(!on){ const tb=$("#tech-box"); if(tb) tb.hidden=false; const it=cur(); const cb=$("#comp-box"); if(cb && it && it.tech && S.comp[it.id]==null) cb.hidden=false; } } },
   dict:()=>{ const b=$("#dict-box"); if(b){ b.hidden=!b.hidden; if(!b.hidden) $("#dict-in").focus(); } },
   dictcheck:()=>checkDict(cur()),
@@ -1799,11 +1847,13 @@ const ACTS={
   pron:()=>checkPron(cur()),
   prev:()=>{ if(L.idx>0){ L.idx--; renderLearn(); } },
   done:()=>learnDone(),
-  wreveal:()=>{ W.shown=true; renderWord(); sayWord(W.q[W.idx]); },
-  wgrade:b=>{ const id=W.q[W.idx]; S.wcards[id]=schedule(S.wcards[id]||newCard(), +b.dataset.g); markActivity(); save(); W.done++; W.idx++; W.shown=false; renderWord(); },
+  preveal:()=>{ P.shown=true; P.sub="main"; renderP(); const it=pCur(); if(it) play(it, +S.settings.rate, runId); },
+  psub:b=>{ P.sub=b.dataset.s; renderP(); const it=pCur(); if(it) play(it, +S.settings.rate, runId); },
+  pgrade:b=>{ const key=P.q[P.idx], g=+b.dataset.g, cards=P.kind==="s"?(S.scards||(S.scards={})):(S.wcards||(S.wcards={})); cards[key]=schedule(cards[key]||newCard(), g); markActivity(); save(); P.done++;
+    if(g===1) P.q.push(key); P.idx++; P.shown=false; P.sub="main"; renderP(); },
+  saysent:b=>{ const x=SLIST().find(s=>s.id===b.dataset.id); if(x){ stopAll(); say(x.id, x.en, +S.settings.rate, true); } },
   sayw:b=>{ stopAll(); sayWord(b.dataset.w); },
-  sayex:()=>{ const w=WLIST().find(x=>x.w===W.q[W.idx]), ex=wordEx(w); if(ex){ stopAll(); play(ex, +S.settings.rate, runId); } },
-  sayuse:()=>{ const w=WLIST().find(x=>x.w===W.q[W.idx]); stopAll(); say("wu:"+w.w, w.use, +S.settings.rate, true); },
+  sayuse:()=>{ const w=wordData(P.q[P.idx]); if(w.use){ stopAll(); say("wu:"+w.w, w.use, +S.settings.rate, true); } },
   reveal:()=>{ R.shown=true; renderReview(); const my=runId; play(cur(), +S.settings.rate, my); },
   grade:b=>grade(+b.dataset.g),
   ytload:()=>ytFormLoad(), ytA:()=>ytNow("#f-start"), ytB:()=>ytNow("#f-end"), yttry:()=>ytTry(), ytsave:()=>ytSave(),
