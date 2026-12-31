@@ -1076,7 +1076,9 @@ async function copySummary(){
    la home propone il salvataggio con un tocco (foglio di condivisione di iPhone → «Salva su File»). */
 const hasProgress = () => Object.keys(S.cards).length || Object.values(S.prog).some(p=>p.b>0) || Object.keys(S.wcards||{}).length;
 function backupCard(){
-  if(HOST!=="web" || SYNC.gh || !hasProgress() || S.lastBackup===dayKey()) return "";
+  if(HOST!=="web") return "";
+  // Sempre visibile: piena se oggi non hai ancora salvato, una riga sola se l'hai già fatto.
+  if(S.lastBackup===dayKey()) return `<div class="row small" style="justify-content:space-between;margin:6px 0">✓ <span class="muted" style="flex:1">Backup di oggi salvato.</span><button class="mini" data-act="backupnow">💾 Salva di nuovo</button></div>`;
   const last=S.lastBackup ? new Date(S.lastBackup).toLocaleDateString("it-IT") : "mai";
   return `<div class="card daily row" style="justify-content:space-between;gap:10px"><span>💾 <b>Salva i progressi di oggi</b><br><span class="small muted">Ultimo backup: ${last}. Tocca, poi «Salva su File» → iCloud Drive. Per ripristinare: Impostazioni → Importa backup.</span></span><button class="pri" data-act="backupnow">Salva</button></div>`;
 }
@@ -1842,7 +1844,7 @@ function vSettings(){
   <div class="card">
     <h3 style="margin-top:0">Dati</h3>
     <p class="small muted">${HOST==="artifact"?"I progressi si sincronizzano con il tuo account.":"Senza sincronizzazione i progressi restano solo in questo browser."} Il backup serve per spostarli tra la versione claude.ai e quella GitHub.</p>
-    <div class="row"><button data-act="export">Esporta backup</button><label class="btn" style="margin:0">Importa backup<input type="file" id="s-import" accept="application/json" hidden></label><button data-act="reset">Azzera tutto</button></div>
+    <div class="row"><button class="pri" data-act="backupnow">💾 Salva backup</button><label class="btn" style="margin:0">Importa backup<input type="file" id="s-import" accept="application/json" hidden></label><button data-act="reset">Azzera tutto</button></div>
   </div>`;
   $("#s-rate").oninput=e=>$("#s-rate-v").textContent=e.target.value;
   $("#s-import").onchange=importData;
