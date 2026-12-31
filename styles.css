@@ -311,3 +311,8 @@ body[data-v="speak"]{--acc:#e11d48;--acc2:#f97316}
 mark.gerr{background:color-mix(in srgb,#e11d48 18%,transparent);text-decoration:underline wavy #e11d48;text-underline-offset:3px;color:inherit;border-radius:3px}
 .tabs a{min-width:0}
 .tabs a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+mark.gwarn{background:color-mix(in srgb,#f59e0b 22%,transparent);color:inherit;border-radius:3px}
+.spbar.ok .bar i{background:linear-gradient(90deg,#16a34a,#22c55e)}
+.spbar.low .bar i{background:linear-gradient(90deg,#dc2626,#f97316)}
+.kpit{width:100%;border-collapse:collapse;margin-top:10px}.kpit td,.kpit th{padding:4px 6px;text-align:right}.kpit td:first-child,.kpit th:first-child{text-align:left}
+.kpit .up{color:#16a34a;font-weight:700}.kpit .down{color:#dc2626;font-weight:700}
