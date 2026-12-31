@@ -1156,7 +1156,18 @@ function vTedUnit(u){
   ${today}
   <div class="card"><dl class="rules"><dt>Come parla</dt><dd>${esc(u.f)}</dd><dt>Cosa allenare</dt><dd>${esc(u.u)}</dd></dl></div>
   <h2>I pezzi</h2><div class="card">${blocks}</div>
+  ${setDoneHTML(u)}
   <p class="small muted">${src.orig?`Audio e trascrizione © TED, licenza <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>, uso personale non commerciale. <a target="_blank" rel="noopener" href="${esc(src.talk)}">Talk su TED.com</a>`:`Video ufficiale riprodotto con il player YouTube; frasi citate dalla <a target="_blank" rel="noopener" href="${esc(src.tx)}">trascrizione ufficiale</a>.`}</p>`;
+}
+/* Recupero del percorso (es. dati cancellati da Safari): segna come fatti i pezzi già studiati e i talk precedenti. */
+function setDoneHTML(u){
+  const b=progOf(u).b, T=UNITS.filter(x=>x.full), before=T.slice(0, T.indexOf(u)), openBefore=before.filter(x=>!unitDone(x));
+  const opts=u.full.map((_,j)=>`<button class="mini ${b===j+1?"pri":""}" data-act="setdone" data-u="${u.id}" data-n="${j+1}">${j+1===u.full.length?"Tutto il talk":`Fino al pezzo ${j+1}`}</button>`).join("");
+  return `<details class="card small"><summary><b>Hai già fatto questi pezzi?</b> Recupera il percorso</summary>
+    <p class="muted" style="margin:.5em 0">Se i progressi sono stati cancellati, segna qui fin dove eri arrivato: l'app riparte dal pezzo successivo.</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap">${opts}${b?`<button class="mini" data-act="setdone" data-u="${u.id}" data-n="0">Nessuno (riparti da capo)</button>`:""}</div>
+    ${openBefore.length?`<p style="margin:.8em 0 .3em">Talk precedenti non segnati: ${openBefore.map(x=>esc(shortName(x))).join(", ")}.</p><button class="mini" data-act="setprev" data-u="${u.id}">✓ Segna completati i ${openBefore.length} talk prima di questo</button>`:""}
+  </details>`;
 }
 let CUM=null;
 /* Passo 1: primo ascolto del pezzo nuovo, voce originale, senza testo. */
@@ -1811,6 +1822,8 @@ const ACTS={
   qdone:()=>{ if(CUM) cumDone(CUM.u, CUM.k); },
   gslow:b=>{ const e=CUM.gram[+b.dataset.n], x=SENT[e.id]; stopAll(); say(x.id, x.en, 0.7, true); },
   gita:b=>{ const t=document.getElementById("gita-"+b.dataset.n); if(t) t.hidden=!t.hidden; },
+  setdone:b=>{ const u=UNITS[unitIdx(b.dataset.u)], n=+b.dataset.n; progOf(u).b=n; progOf(u).day=null; save(); toast(n?`Segnato: ${n===u.full.length?"talk completato":`pezzi 1–${n} fatti`}.`:"Ripartito da capo."); vTedUnit(u); },
+  setprev:b=>{ const u=UNITS[unitIdx(b.dataset.u)], T=UNITS.filter(x=>x.full); for(const x of T.slice(0,T.indexOf(u))) progOf(x).b=x.full.length; save(); toast("Talk precedenti segnati come completati."); vTedUnit(u); },
   tedforce:b=>{ const u=UNITS[unitIdx(b.dataset.u)]; progOf(u).force=dayKey(); save(); vTedUnit(u); },
   frate:b=>{ const f=fullOf(b.dataset.u), k=b.dataset.k, tx=$("#ftx-"+k); f[k]={ r:+b.dataset.v, at:Date.now(), peek: !!(tx && !tx.hidden) || !!(f[k]&&f[k].peek) }; markActivity(); save();
     b.parentElement.querySelectorAll("button").forEach(x=>x.classList.toggle("on-ok", x===b)); toast("Registrato."); },
