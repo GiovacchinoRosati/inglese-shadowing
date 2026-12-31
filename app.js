@@ -1865,7 +1865,10 @@ const ACTS={
   pron:()=>checkPron(cur()),
   prev:()=>{ if(L.idx>0){ L.idx--; renderLearn(); } },
   done:()=>learnDone(),
-  preveal:()=>{ P.shown=true; P.sub="main"; renderP(); const it=pCur(); if(it) play(it, +S.settings.rate, runId); },
+  preveal:async()=>{ P.shown=true; P.sub="main"; renderP(); const it=pCur(); if(!it) return; const my=runId;
+    await play(it, +S.settings.rate, my);
+    // parola senza clip della voce chiara (es. difficile per te, presa dallo shadowing): si sente anche nella frase del talk, voce originale
+    if(P.kind==="w" && !(HAS_NEURAL && AUDIO[it.id]) && my===runId){ const ex=wordEx(wordData(P.q[P.idx])); if(ex){ await sleep(350); if(my===runId) play(ex, +S.settings.rate, my); } } },
   psub:b=>{ P.sub=b.dataset.s; renderP(); const it=pCur(); if(it) play(it, +S.settings.rate, runId); },
   pgrade:b=>{ const key=P.q[P.idx], g=+b.dataset.g, cards=P.kind==="s"?(S.scards||(S.scards={})):(S.wcards||(S.wcards={})); cards[key]=schedule(cards[key]||newCard(), g); markActivity(); save(); P.done++;
     if(g===1) P.q.push(key); P.idx++; P.shown=false; P.sub="main"; renderP(); },
