@@ -25,6 +25,8 @@ function load(){
   return clone(DEFAULTS);
 }
 let S = load();
+/* Safari cancella i dati di un sito dopo 7 giorni senza visite: chiediamo l'archiviazione persistente (iOS 17+), così i progressi restano. */
+try{ navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(()=>{}); }catch(e){}
 function save(){
   S.updated=Date.now();
   try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){ if(!SYNC.doc) toast("Salvataggio non riuscito: esporta un backup."); }
