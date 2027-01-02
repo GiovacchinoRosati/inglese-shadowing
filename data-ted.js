@@ -1,7 +1,7 @@
 /* GENERATO da tools/build_ted.py a partire da tools/ted_spec.json: non modificare a mano. */
 "use strict";
 LEVELS.TED = "Talk TED di robotica, physical AI e intelligenza artificiale con la voce originale, in ordine di velocità reale. Un pezzo da circa 5 minuti al giorno: primo ascolto, shadowing, grammatica del testo, comprensione, poi riascolto di tutto dall'inizio.";
-const DAILY = {"date": "2027-01-01", "focus": "Primo giorno del 2027: continua con Catie Cuan (126 parole/min), il pezzo che hai aperto. Prima ascolto senza testo e test 1, poi secondo ascolto con la trascrizione e test 2.", "tip": "Nuovo: 15 minuti di 🎤 Speak. Rispondi a voce, poi correggi il testo con esattamente ciò che hai detto: così il voto di pronuncia è attendibile."};
+const DAILY = {"date": "2027-01-02", "focus": "Catie Cuan (126 parole/min): fai il pezzo che hai aperto o il successivo. Domani entra Vijay Kumar, su droni e sciami di robot, più veloce (144 parole/min): chiudi Catie oggi, così sei pronto.", "tip": "In 🎤 Speak scegli «Robotica» e rispondi a voce con almeno 55 parole: posizione, motivo, esempio, «however», conclusione. È la struttura che alza il voto di Struttura e Complessità."};
 const TED_UNITS = [
  {
   "id": "ted-01",
